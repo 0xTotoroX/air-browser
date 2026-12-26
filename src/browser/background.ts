@@ -1,5 +1,5 @@
 // [INPUT] 用户授予的网站范围、独立功能偏好、工具栏请求及浏览器快捷键。
-// [OUTPUT] 对已授权网站注册轻量监听，协调跨帧调速，按标签显示播放器实际倍速。
+// [OUTPUT] 对已授权网站注册轻量监听，协调跨帧调速，同步全站配色，按标签显示播放器实际倍速。
 // [POS] Manifest V3 事件入口。网页状态留在各自文档，后台可以随时休眠。
 // [PROTOCOL] 标签管理需单独启用，不查询历史，不向未授权的网站发送工具脚本。
 import { syncZones } from "./privacy/timezone";
@@ -7,11 +7,11 @@ import { registerTabs } from "./tabs/background";
 import { automatic, features, read, storageKey, type AutoID } from "./core/settings";
 import { patterns, removeUnavailable } from "./core/sites";
 import { actions } from "./core/shortcuts";
-import { runCommand, snapshot } from "./core/dispatch";
+import { runCommand, selectColor, snapshot } from "./core/dispatch";
 import { panelVideo, registerPanel } from "./popup/bridge";
 import { showRateIcon } from "./ui/rate-icon";
 
-const filenames = {speed:"keys.js", "image-preview":"hover.js"};
+const filenames = {color:"color.js",speed:"keys.js", "image-preview":"hover.js"};
 
 async function sync(id:AutoID, reload:boolean) {
   const key = "air-" + id;
@@ -36,7 +36,7 @@ async function sync(id:AutoID, reload:boolean) {
   }
   // 注册只覆盖后续导航。现有文档内的脚本按同一配置自行清理、避免重复监听。
   const tabs = await chrome.tabs.query({url:matches});
-  await Promise.allSettled(tabs.flatMap(tab => tab.id == null ? [] : [
+  await Promise.allSettled(tabs.flatMap(tab => tab.id == null || (id==="color" && tab.discarded) ? [] : [
     chrome.scripting.executeScript({target:{tabId:tab.id,allFrames:id === "speed"}, files:[filenames[id]]}),
   ]));
 }
@@ -123,6 +123,11 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 });
 chrome.commands.onCommand.addListener((command, tab) => {
   if (tab?.id == null || !tab.active || !features.some(id => id === command)) return;
+  if (command === "color") {
+    const id = tab.id;
+    void snapshot(id,false).then(state=>selectColor(id,state)).catch(()=>{});
+    return;
+  }
   if (command === "reader" || command === "outline" || command === "pip" || command === "image-preview") {
     const id = tab.id;
     void read(command).then(async value => {

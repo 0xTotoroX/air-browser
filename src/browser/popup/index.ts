@@ -2,7 +2,7 @@
 // [OUTPUT] 在页面顶层切换一个圆角面板，只有可信按键和点击能发出操作。
 // [POS] 普通网页按需注入，Air 自己的页面只在收到本标签的激活消息时显示。
 // [PROTOCOL] 关闭后解除所有监听。面板外的点击交还网页，旧面板的结果不能更新新面板。
-import { features, names, read, readAll, type FeatureID, type Settings } from "../core/settings";
+import { features, names, pageColors, themes, storageKey, parse, read, readAll, type FeatureID, type Settings } from "../core/settings";
 import { hostAvailable, page, togglePanel } from "../core/page";
 import { speedCommand, speedPresets, type SpeedCommand } from "../core/shortcuts";
 import { activeElement, installStyle, observeReadingRegion } from "../shared/reading";
@@ -140,6 +140,40 @@ function mount(scope:AbortController) {
     } finally { busy = false; }
   }
 
+  function colorRow() {
+    const reading=!!page.active.reader;
+    const label=reading ? "阅读配色" : names.color;
+    const title=reading ? "只修改阅读主题" : config.color.sites.length ? "所有网站沿用同一配色" : "只修改当前网页";
+    const row=el("div",{className:"scheme",title},[text("span",label)]);
+    const group=el("div",{className:"shades",attrs:{role:"group","aria-label":label}});
+    const labels={original:"原始",light:"浅色",dark:"深色",system:"系统",paper:"纸张"};
+    const markColor=(value:string)=>{
+      for (const btn of group.querySelectorAll("button")) btn.setAttribute("aria-pressed",String(btn.dataset.color===value));
+    };
+    for (const value of reading ? themes : pageColors) {
+      const btn=button(labels[value],undefined,labels[value]);
+      btn.dataset.color=value;
+      btn.onclick=async()=>{
+        if (busy || signal.aborted) return;
+        busy=true;
+        group.setAttribute("aria-busy","true");
+        notice.hidden=true;
+        try {
+          const result=await send({kind:"color",reading,value});
+          if (result.color && !signal.aborted) markColor(result.color);
+        } catch(error) { showError(error); }
+        finally {
+          busy=false;
+          group.removeAttribute("aria-busy");
+        }
+      };
+      group.append(btn);
+    }
+    markColor(reading ? config.reader.theme : page.color ?? "original");
+    row.append(group);
+    tools.append(row);
+  }
+
   function speed(action:SpeedCommand|number) {
     if (media) void act({kind:"run",id:"speed",frame:media.documentId,action});
   }
@@ -194,7 +228,7 @@ function mount(scope:AbortController) {
     if (!video) {
       picture();
       box.replaceChildren();
-      if (!tools.querySelector(".actions button")) retry("未找到视频，重新检测");
+      if (!tools.querySelector(".actions button,.scheme")) retry("未找到视频，重新检测");
       return;
     }
     if (last?.documentId !== video.documentId || !box.querySelector(".media")) {
@@ -256,12 +290,13 @@ function mount(scope:AbortController) {
     tools.setAttribute("aria-label","网页工具");
     const actions = el("div",{className:"actions"});
     for (const id of available) {
-      if (id !== "speed" && id !== "pip") actions.append(toolButton(id,!!page.active[id]));
+      if (id !== "speed" && id !== "pip" && id !== "color") actions.append(toolButton(id,!!page.active[id]));
     }
     tools.append(actions);
+    if (config.color?.enabled) colorRow();
     if (config.speed?.enabled || config.pip?.enabled) {
       mediaBox = el("div",{id:"media"});
-      if (!actions.childElementCount) mediaBox.append(text("p","正在查找视频…"));
+      if (!actions.childElementCount && !config.color?.enabled) mediaBox.append(text("p","正在查找视频…"));
       tools.append(mediaBox);
       void detect();
     }
@@ -331,11 +366,27 @@ function mount(scope:AbortController) {
     ++revision;
     displayMedia(msg.video);
   };
+  const onScheme=(changes:Record<string,chrome.storage.StorageChange>)=>{
+    if (editing || signal.aborted) return;
+    const changed=changes[storageKey("color")];
+    const color=changed && parse("color",changed.newValue);
+    if (color && color.enabled!==config?.color?.enabled) return close();
+    const reader=changes[storageKey("reader")];
+    const mode=page.active.reader ? reader && parse("reader",reader.newValue).theme :
+      color?.sites.length ? color.mode : color ? "original" : undefined;
+    if (mode) for (const btn of tools.querySelectorAll<HTMLButtonElement>("[data-color]")) {
+      btn.setAttribute("aria-pressed",String(btn.dataset.color===mode));
+    }
+  };
+  chrome.storage.local.onChanged.addListener(onScheme);
   chrome.runtime.onMessage.addListener(onVideo);
   signal.addEventListener("abort",() => {
     ++revision;
     clearTimeout(timer);
-    if (hostAvailable()) chrome.runtime.onMessage.removeListener(onVideo);
+    if (hostAvailable()) {
+      chrome.runtime.onMessage.removeListener(onVideo);
+      chrome.storage.local.onChanged.removeListener(onScheme);
+    }
     const restore = !!root.activeElement;
     host.remove();
     if (restore && previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll:true});

@@ -9,6 +9,7 @@ export function everywhere(settings: Settings[AutoID]) {
 }
 
 export function patterns(settings:Settings[AutoID]): string[] {
+  if ("mode" in settings && settings.mode==="original") return [];
   return settings.enabled ? settings.sites : [];
 }
 
@@ -19,6 +20,7 @@ export async function syncPages(): Promise<void> {
 
 export async function setScope(id:AutoID, enable:boolean, pattern?:string) {
   // 只在独立设置页从当前用户操作发起授权，普通网页上的面板不申请权限。先获授权再写开关。
+  if (id==="color" && pattern) throw Error("网页配色只支持本页或所有网站");
   if (enable && !await chrome.permissions.request({origins: pattern ? [pattern] : allSites})) {
     throw Error("未获得网站权限，设置未更改");
   }

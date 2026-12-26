@@ -6,13 +6,15 @@ import { speedKeys, validKeys } from "./shortcuts";
 
 declare const AIR_INCLUDED: string[];
 export const names = {
-  reader: "阅读模式", outline: "网页大纲", speed: "视频倍速", pip: "画中画", "image-preview": "图片预览",
+  reader: "阅读模式", outline: "网页大纲", color: "网页配色", speed: "视频倍速", pip: "画中画", "image-preview": "图片预览",
 };
 export type FeatureID = keyof typeof names;
-export type AutoID = "speed" | "image-preview";
+export type AutoID = "speed" | "image-preview" | "color";
+export const pageColors = ["original","light","dark"] as const;
+export type PageColor = typeof pageColors[number];
 export const features = (Object.keys(names) as FeatureID[]).filter(
   id => typeof AIR_INCLUDED === "undefined" || AIR_INCLUDED.includes(id));
-export const automatic = features.filter((id): id is AutoID => id === "speed" || id === "image-preview");
+export const automatic = features.filter((id): id is AutoID => id === "speed" || id === "image-preview" || id === "color");
 export const allSites = ["https://*/*", "http://*/*"];
 export const themes = ["system", "light", "dark", "paper"] as const;
 export const fonts = ["LXGW Neo ZhiSong Screen", "system", "serif", "sans-serif"] as const;
@@ -24,6 +26,7 @@ type SiteSettings = { sites: string[]; excluded: string[] };
 type Values = {
   reader: typeof readerDefaults;
   outline: object;
+  color: SiteSettings & {mode:PageColor};
   speed: SiteSettings & { keys: typeof speedKeys };
   pip: object;
   "image-preview": SiteSettings & { requireAlt: boolean };
@@ -67,6 +70,13 @@ export function parse<K extends FeatureID>(id: K, value: unknown): Settings[K] {
     lineHeight: between(raw.lineHeight, 1.4, 2.2, readerDefaults.lineHeight),
     theme: themes.find(t => t === raw.theme) ?? readerDefaults.theme,
   });
+  if (id === "color") {
+    // 只保存全站或本页，不能把残缺的授权或其他工具的权限扩为全站。
+    const sites = siteList(raw.sites,true);
+    result.sites = allSites.every(p=>sites.includes(p)) ? [...allSites] : [];
+    result.excluded = [];
+    result.mode = pageColors.find(mode=>mode===raw.mode) ?? "original";
+  }
   if (id === "speed" || id === "image-preview") {
     result.sites = siteList(raw.sites, true);
     result.excluded = siteList(raw.excluded, false);
@@ -91,8 +101,8 @@ export async function readAll(): Promise<Settings> {
 }
 
 // 所有写入都在扩展源内完成。每个操作锁内重读，只改自己的字段。
-export function update<K extends FeatureID>(id: K, edit: Modify<K>): Promise<Settings[K]> {
-  return navigator.locks.request(storageKey(id), async () => {
+export async function update<K extends FeatureID>(id: K, edit: Modify<K>): Promise<Settings[K]> {
+  return await navigator.locks.request(storageKey(id), async () => {
     const settings = await read(id);
     edit(settings);
     const next = parse(id, settings);

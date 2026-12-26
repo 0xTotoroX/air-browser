@@ -93,7 +93,7 @@ export function openImages({requireAlt}:{requireAlt:boolean}, signal:AbortSignal
         host.dataset.airPreview = "";
         host.setAttribute("aria-hidden","true");
         const props = {
-          all:"initial", position:"fixed", left:pos.x+"px", top:pos.y+"px", width:pos.w+"px", height:pos.h+"px",
+          all:"initial", filter:"var(--air-preview-filter,none)", position:"fixed", left:pos.x+"px", top:pos.y+"px", width:pos.w+"px", height:pos.h+"px",
           display:"block","pointer-events":"none", "z-index":"2147483647",
         };
         for (const [key,val] of Object.entries(props)) host.style.setProperty(key,val,"important");

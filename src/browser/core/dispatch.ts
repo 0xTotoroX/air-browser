@@ -1,13 +1,15 @@
 // [INPUT] 当前浏览器标签、指定网页动作与目标文档标识。
-// [OUTPUT] 向选中的文档派发动作。媒体入口不等网页加载结束，进入阅读时按需装载大纲。
+// [OUTPUT] 向选中的文档派发动作。区分网页配色和阅读主题，进入阅读时按需装载大纲。
 // [POS] 工具栏和浏览器命令共用，不常驻采集标签或网页数据。
 // [PROTOCOL] 注入方法在目标文档序列化运行，不引用调用方闭包。
-import { read, readAll, type FeatureID } from "./settings";
+import { themes, read, readAll, update, type FeatureID, type PageColor, type Settings } from "./settings";
 import type { Command, VideoState } from "./page";
 
 export type Snapshot = {
   documentId: string;
   reader: boolean;
+  color: PageColor;
+  systemDark: boolean;
   outline: boolean;
   "image-preview": boolean;
   keys: boolean;
@@ -30,7 +32,8 @@ export async function snapshot(tabId:number, media:boolean, sourceDocument?:stri
         const active = host?.active;
         const inspect = withVideo && (!onlyKeys || active?.keys);
         return {
-          reader: !!active?.reader, outline: !!active?.outline,
+          reader: !!active?.reader, color: host?.color ?? "original",
+          systemDark: !!active?.reader && matchMedia("(prefers-color-scheme: dark)").matches, outline: !!active?.outline,
           "image-preview": !!active?.["image-preview"], keys: !!active?.keys, panel: !!active?.panel,
           video: !inspect ? null : badge ? host?.badgeVideo?.() : host?.video?.(),
         };
@@ -46,8 +49,8 @@ export async function snapshot(tabId:number, media:boolean, sourceDocument?:stri
     }
     const main = frames.find(frame => frame.frameId === 0);
     if (!main?.documentId || !main.result) throw Error(notAccessible);
-    const {reader, outline, keys, panel, "image-preview": image} = main.result;
-    const result: Snapshot = {documentId:main.documentId, reader, outline, keys, panel, "image-preview":image};
+    const {reader, color, systemDark, outline, keys, panel, "image-preview": image} = main.result;
+    const result: Snapshot = {documentId:main.documentId, reader, color, systemDark, outline, keys, panel, "image-preview":image};
     for (const frame of frames) {
       const video = frame.result?.video;
       if (frame.documentId && video && video.score > (result.video?.score ?? 1)) {
@@ -89,4 +92,43 @@ export async function runCommand(
   }).catch(() => []);
   if (typeof result?.result === "number") return result.result;
   if (result?.result !== "") throw Error(result?.result || stale);
+}
+
+export type ColorChoice = PageColor | Settings["reader"]["theme"];
+
+// 快捷键和面板只操作触发时所在的视图，阅读主题与原网页配色各自保存。
+export async function selectColor(tabId:number,state:Snapshot,selection?:ColorChoice) {
+  const settings=await read("color");
+  if (!settings.enabled) throw Error("请先启用网页配色");
+  if (state.reader) {
+    const saved=await update("reader",reader=>{
+      if (!reader.enabled) throw Error("阅读模式已关闭");
+      const dark=reader.theme==="dark" || (reader.theme==="system" && state.systemDark);
+      const theme=selection ?? (dark?"light":"dark");
+      if (!themes.some(t=>t===theme) || theme==="original") throw Error("无效的阅读主题");
+      reader.theme=theme;
+    });
+    return saved.theme;
+  }
+  const shared=settings.sites.length>0;
+  const previous=shared ? settings.mode : state.color;
+  const mode=selection ?? (previous==="original"?"dark":previous==="dark"?"light":"original");
+  if (mode!=="original" && mode!=="light" && mode!=="dark") throw Error("无效的网页配色");
+  const target={tabId,documentIds:[state.documentId]};
+  await chrome.scripting.executeScript({target,files:["color.js"],injectImmediately:true});
+  if (shared) await update("color",value=>{
+    if (!value.enabled || !value.sites.length) throw Error("配色范围已改变，请重新选择");
+    value.mode=mode;
+  });
+  const [result]=await chrome.scripting.executeScript({
+    target,injectImmediately:true,args:[mode],
+    func:async (mode:PageColor)=>{
+      const air=globalThis.__volairAir;
+      if (!air?.setColor || air.active.reader) return;
+      await air.setColor(mode);
+      return air.color ?? "original";
+    },
+  });
+  if (result?.result!==mode) throw Error("页面或配色已变化，请重新打开 Air");
+  return mode;
 }

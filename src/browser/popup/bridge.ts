@@ -2,7 +2,7 @@
 // [OUTPUT] 在触发操作的文档打开面板，转交分帧视频读数和网页动作或持久化设置。
 // [POS] 仅由扩展后台加载。所有网站权限仍在独立设置页申请。
 // [PROTOCOL] 从发送方获取标签和文档，忽略其他框架。绝不接受页面指定的脚本或网址。
-import { runCommand, snapshot, type Snapshot } from "../core/dispatch";
+import { runCommand, selectColor, snapshot, type ColorChoice, type Snapshot } from "../core/dispatch";
 import { features, sitePattern, update, type FeatureID } from "../core/settings";
 import { actions, speedPresets, type SpeedCommand } from "../core/shortcuts";
 
@@ -11,11 +11,12 @@ export type PanelRequest =
   | {kind:"zoom"}
   | {kind:"enable"; id:FeatureID; enabled:boolean}
   | {kind:"media"; ticket:string}
-  | {kind:"run"; id:Exclude<FeatureID,"speed"|"pip">}
+  | {kind:"color"; reading:boolean; value:ColorChoice}
+  | {kind:"run"; id:Exclude<FeatureID,"speed"|"pip"|"color">}
   | {kind:"run"; id:"pip"; frame:string}
   | {kind:"run"; id:"speed"; frame:string; action:SpeedCommand|number};
 
-export type PanelResult = {error?:string; video?:Snapshot["video"]; rate?:number; enabled?:boolean; zoom?:number};
+export type PanelResult = {color?:ColorChoice; error?:string; video?:Snapshot["video"]; rate?:number; enabled?:boolean; zoom?:number};
 
 // 面板可直接读取主文档，实际 ID 由后台按发送方核对。子帧沿用浏览器提供的文档 ID。
 export function panelVideo({video,documentId}:Snapshot) {
@@ -58,12 +59,17 @@ async function handle(request:PanelRequest, sender:chrome.runtime.MessageSender,
   }
   if (request.kind === "enable" && features.includes(request.id) && typeof request.enabled === "boolean") {
     const saved = await update(request.id,value => { value.enabled = request.enabled; });
-    if ((request.id === "speed" || request.id === "image-preview") && !await reconcile()) {
+    if ((request.id === "speed" || request.id === "image-preview" || request.id==="color") && !await reconcile()) {
       throw Error("自动运行设置未生效，请重试");
     }
     return {enabled:saved.enabled};
   }
   if (own || !sitePattern(sender.url)) throw Error(stale);
+  if (request.kind==="color" && features.includes("color")) {
+    const state=await snapshot(tabId,false);
+    if (!state.panel || state.documentId!==sender.documentId || state.reader!==request.reading) throw Error(stale);
+    return {color:await selectColor(tabId,state,request.value)};
+  }
   if (request.kind !== "media" && (request.kind !== "run" || !features.includes(request.id))) throw Error(stale);
   // 嵌入播放器可先独立报告。完整检测仍比较所有可访问帧和开放影子树。
   if (request.kind === "media") {

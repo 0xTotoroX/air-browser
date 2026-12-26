@@ -1,8 +1,8 @@
 // [INPUT] 已授权文档的隔离环境、网页功能入口与独立开关。
-// [OUTPUT] 每个文档一份可取消的运行状态。阅读成功后按需挂载临时大纲。
+// [OUTPUT] 每个文档一份可取消的运行状态，协调阅读、临时大纲和配色。
 // [POS] 页内接口。弹窗和后台只接收可序列化的状态，不接收正文或图片。
 // [PROTOCOL] 新功能检查中断、页面切换与跨标签停用。
-import { applies, parse, read, sitePattern, storageKey, type AutoID, type FeatureID, type Settings } from "./settings";
+import { applies, parse, read, sitePattern, storageKey, type AutoID, type FeatureID, type PageColor, type Settings } from "./settings";
 import type { SpeedCommand } from "./shortcuts";
 
 type View = "reader" | "outline" | "image-preview";
@@ -11,6 +11,8 @@ export interface VideoState { score: number; rate: number; pip: boolean }
 type Run = (action: Command) => Promise<number | void>;
 export type PageTools = {
   commands: Partial<Record<FeatureID, Run>>;
+  color?: PageColor;
+  setColor?: (mode:PageColor)=>Promise<void>;
   attachOutline?: (owner:AbortSignal) => Promise<void>;
   active: Partial<Record<FeatureID | "keys" | "panel", AbortController>>;
   video?: () => VideoState | null;
@@ -33,15 +35,24 @@ export function hostAvailable(): boolean {
 
 // 浏览器停用整个扩展时不会下发设置事件，不能让模态视图留在网页上。
 // 只有正在展示界面时才检查宿主。普通浏览、按键和悬停待命没有定时器。
-function watchHost(scope:AbortController) {
+function watchHost(scope:AbortController, visibleOnly=false) {
+  let timer:number|undefined;
   const check = () => { if (!hostAvailable()) scope.abort(); };
-  const timer = window.setInterval(check, 750);
+  const watch = () => {
+    check();
+    if (scope.signal.aborted) return;
+    if (visibleOnly && document.hidden) {
+      clearInterval(timer);
+      timer=undefined;
+    } else timer ??= window.setInterval(check,visibleOnly ? 2000 : 750);
+  };
   scope.signal.addEventListener("abort", () => clearInterval(timer), {once:true});
   window.addEventListener("focus", check, {signal:scope.signal});
-  document.addEventListener("visibilitychange", check, {signal:scope.signal});
+  document.addEventListener("visibilitychange", watch, {signal:scope.signal});
+  watch();
 }
 
-function lifetime(id: keyof PageTools["active"]): AbortController {
+export function lifetime(id: keyof PageTools["active"]): AbortController {
   const scope = new AbortController();
   page.active[id] = scope;
   const stop = () => scope.abort();
@@ -49,7 +60,8 @@ function lifetime(id: keyof PageTools["active"]): AbortController {
     if (page.active[id] === scope) delete page.active[id];
   }, {once:true});
   window.addEventListener("pagehide", stop, {once:true, signal:scope.signal});
-  if (id === "reader" || id === "outline" || id === "pip" || id === "panel") watchHost(scope);
+  if (id === "color") watchHost(scope,true);
+  else if (id === "reader" || id === "outline" || id === "pip" || id === "panel") watchHost(scope);
   return scope;
 }
 
@@ -60,7 +72,7 @@ export function togglePanel() {
   return lifetime("panel");
 }
 
-function subscribe<K extends FeatureID>(id: K, scope: AbortController, changed: (settings: Settings[K]) => void) {
+export function subscribe<K extends FeatureID>(id: K, scope: AbortController, changed: (settings: Settings[K]) => void) {
   const key = storageKey(id);
   const listener = (changes: Record<string, chrome.storage.StorageChange>) => {
     if (changes[key] && !scope.signal.aborted) changed(parse(id, changes[key].newValue));
@@ -143,7 +155,7 @@ export function automaticKeys(start: Mount<"speed">) {
 }
 
 // 从往返缓存恢复时，重新核对本页的自动权限；不恢复上次的手动阅读浮层。
-export function runOnLoad(id: "keys" | "image-preview", start: () => void | Promise<void>) {
+export function runOnLoad(id: "keys" | "image-preview" | "color", start: () => void | Promise<void>) {
   if (page.active[id] || !hostAvailable()) return;
   void Promise.resolve(start()).catch(() => {});
   const scope = page.active[id] as AbortController | undefined;

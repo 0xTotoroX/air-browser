@@ -47,9 +47,9 @@ test("工具栏只显示实际倍速，普通页面恢复原图标", () => {
   expect([1,1.25,1.5,2.5,3.999999].map(rateLabel)).toEqual(["1","1.25","1.5","2.5","4"]);
 });
 
-test("图标和快捷键共用按需注入的圆角面板，保留四个工具命令和遥控器", () => {
+test("图标和快捷键共用按需注入的圆角面板，支持独立配色命令并保留遥控器", () => {
   const commands = browserManifest.commands;
-  expect(Object.keys(commands).sort()).toEqual(["_execute_action","image-preview","outline","pip","reader"]);
+  expect(Object.keys(commands).sort()).toEqual(["_execute_action","color","image-preview","outline","pip","reader"]);
   for (const platform of ["mac","default"]) {
     const keys = Object.values(commands).map(item=>item.suggested_key?.[platform]).filter(Boolean);
     expect(keys).toHaveLength(4);
@@ -64,7 +64,7 @@ test("图标和快捷键共用按需注入的圆角面板，保留四个工具�
 });
 
 test("网页功能默认停用，常驻脚本与网站权限只按需申请", () => {
-  expect(features).toEqual(["reader","outline","speed","pip","image-preview"]);
+  expect(features).toEqual(["reader","outline","color","speed","pip","image-preview"]);
   for (const id of features) expect(parse(id,undefined).enabled).toBe(false);
   expect(browserManifest.permissions).toEqual(["favicon","activeTab","scripting","storage"]);
   expect(browserManifest).not.toHaveProperty("host_permissions");

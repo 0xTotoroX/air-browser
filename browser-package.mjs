@@ -8,7 +8,7 @@ import path from "node:path";
 export const zoneNames = JSON.parse(fs.readFileSync(new URL("src/browser/privacy/zones.json", import.meta.url),"utf8"));
 export const zoneFile = name => "zones/" + name.replaceAll("/", "_") + ".js";
 export const icons = Object.fromEntries([16, 32, 48, 128].map(size => [size, "icons/" + size + ".png"]));
-const modules = ["reader", "outline", "speed", "pip", "image-preview"];
+const modules = ["reader", "outline", "color", "speed", "pip", "image-preview"];
 export const featureIDs = modules.filter(id =>
   fs.existsSync(path.join(import.meta.dirname, "src/browser/features", id, "index.ts")));
 export const browserScripts = {
@@ -36,13 +36,13 @@ export const retiredFiles = [...modules.map(id => id + ".js"), "keys.js", "hover
   "popup.html", "edge.js", "trial.html", "trial.css", "trial.js", "coast.webm"]
   .filter(name => !Object.hasOwn(browserScripts, name));
 
-// 浏览器最多预分配四组按键。图片预览仍可通过扩展快捷键页单独绑定。
+// 浏览器最多预分配四组按键。图片预览和配色可通过扩展快捷键页独立绑定。
 const shortcuts = {_execute_action: ["打开 Air","A"], reader: ["切换阅读模式","R"], outline: ["切换网页大纲","O"],
-  pip: ["切换画中画","P"], "image-preview": ["切换图片预览",""]};
+  color: ["切换网页或阅读配色",""], pip: ["切换画中画","P"], "image-preview": ["切换图片预览",""]};
 export const browserManifest = {
   manifest_version: 3, name: "Air", version: "1.0.0",
   version_name: "1.1.0 开发版",
-  description: "在新标签页查找打开的网页、整理任务和收藏，按需开启阅读、大纲、视频及图片工具。",
+  description: "在新标签页查找打开的网页、整理任务和收藏，按需开启阅读、大纲、网页配色、视频及图片工具。",
   icons,
   chrome_url_overrides: { newtab: "newtab.html" },
   action: { default_title: "Air · 网页工具", default_icon: icons },

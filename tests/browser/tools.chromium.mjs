@@ -3,6 +3,8 @@
 // [POS] 本机测试用独立资料目录，仅给临时副本授予虚构域名的访问权。
 // [PROTOCOL] 不在用户浏览器中运行。测试页面没有外部流量，退出即关闭测试实例。
 import assert from "node:assert/strict";
+import {testColors} from "./color.chromium.mjs";
+const colorTest=process.argv.includes("--color");
 import {execFileSync} from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -60,8 +62,9 @@ async function until(predicate, name) {
 // 面板只在当前网页的隔离环境内可见。读取控件位置后使用浏览器鼠标，
 // 不给产品开放测试入口，也不从网页脚本模拟点击。
 async function panelItem(selector = ".panel") {
-  return worker.evaluate(async selector => {
-    const [tab] = await chrome.tabs.query({active:true,lastFocusedWindow:true});
+  return worker.evaluate(async ([selector,url]) => {
+    const [tab] = await chrome.tabs.query(url ? {active:true,url} : {active:true,lastFocusedWindow:true});
+    if (!tab) return null;
     const [frame] = await chrome.scripting.executeScript({
       target:{tabId:tab.id}, args:[selector],
       func: selector => {
@@ -82,7 +85,7 @@ async function panelItem(selector = ".panel") {
       },
     });
     return frame.result;
-  },selector);
+  },[selector,colorTest ? web.url() : null]);
 }
 async function targetWindow() { return (await panelItem())?.text ?? ""; }
 async function waitPanel(selector) {
@@ -94,13 +97,19 @@ async function closePopup() {
   await until(async()=>!await panelItem(),"收起面板");
 }
 async function triggerPopup() {
-  await worker.evaluate(async()=>{
-    const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});
+  await worker.evaluate(async url=>{
+    const [tab]=await chrome.tabs.query(url ? {active:true,url} : {active:true,lastFocusedWindow:true});
+    if (!tab) throw Error("隔离测试网页未激活");
     await chrome.scripting.executeScript({target:{tabId:tab.id},files:["popup.js"]});
-  });
+  },colorTest ? web.url() : null);
 }
 async function openPopup() {
   await web.bringToFront();
+  if (colorTest) await worker.evaluate(async url=>{
+    const tabs=await chrome.tabs.query({url});
+    if (tabs.length!==1) throw Error("未能唯一匹配配色测试页");
+    if (!tabs[0].active) await chrome.tabs.update(tabs[0].id,{active:true});
+  },web.url());
   await closePopup();
   await triggerPopup();
   await waitPanel("#tools > *");
@@ -158,7 +167,8 @@ async function slowSibling(embedded) {
     await client.send("Debugger.enable");
     let paused=false;
     client.once("Debugger.paused",()=>{ paused=true; });
-    await client.send("Debugger.pause");
+    // 空白帧可能不再执行任何脚本，直接在该帧触发断点，仍以暂停事件为前提。
+    void client.send("Runtime.evaluate",{expression:"debugger;"}).catch(()=>{});
     await until(()=>paused,"无关框架停止响应");
     await openPopup();
     await waitPanel('[data-action="2"]');
@@ -183,7 +193,7 @@ async function setup() {
   assert.equal(manifest.content_scripts,undefined);
   assert.deepEqual(manifest.permissions.sort(),["activeTab","favicon","scripting","storage"]);
   // 模拟测试用户已授予的访问范围，脚本和页面保持发行构建的原始字节。
-  manifest.host_permissions = [origin+"/*",second+"/*",unrelated+"/*"];
+  manifest.host_permissions = colorTest ? ["https://*/*","http://*/*"] : [origin+"/*",second+"/*",unrelated+"/*"];
   fs.writeFileSync(file,JSON.stringify(manifest));
   execFileSync("ffmpeg",["-loglevel","error","-f","lavfi","-i","testsrc2=size=320x180:rate=12","-t","3","-c:v","libvpx","-an",clipFile]);
   const clip = fs.readFileSync(clipFile);
@@ -218,7 +228,8 @@ async function setup() {
     }[url.pathname] ?? article;
     return route.fulfill({contentType:"text/html; charset=utf-8",body});
   });
-  worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
+  const isAir=w=>w.url().endsWith("/background.js");
+  worker = context.serviceWorkers().find(isAir) || await context.waitForEvent("serviceworker",{predicate:isAir});
   base = worker.url().split("background.js")[0];
   web = context.pages()[0];
   monitor(web);
@@ -226,11 +237,22 @@ async function setup() {
   options = await context.newPage();
   await options.goto(base+"options.html");
   await options.waitForSelector(".line");
+  // ego 可能同时创建两个同地址的后台。只使用能回读本次测试窗口的那个。
+  const ownTab=await options.evaluate(async()=>(await chrome.tabs.getCurrent()).id);
+  await until(async()=>{
+    for (const candidate of context.serviceWorkers().filter(isAir)) {
+      if (await candidate.evaluate(async id=>(await chrome.tabs.query({})).some(tab=>tab.id===id),ownTab).catch(()=>false)) {
+        worker=candidate;
+        return true;
+      }
+    }
+    return false;
+  },"扩展后台与测试窗口对应");
   console.log("已启动隔离扩展");
 }
 
 async function test() {
-  assert.equal(await options.locator("[data-tool]").count(),5);
+  assert.equal(await options.locator("[data-tool]").count(),6);
   assert.equal(await options.locator("input:checked").count(),0);
   assert.equal(await options.locator("[data-tool] p").count(),0);
   await shot("settings",options);
@@ -650,7 +672,9 @@ async function test() {
 
 try {
   await setup();
-  await test();
+  if (colorTest) await testColors({context,web,options,worker,origin,second,base,openPopup,closePopup,
+    waitPanel,panelItem,clickPopup,toggle,until,set,shot,errors});
+  else await test();
 } catch (error) {
   console.error(error,"弹窗现场",await targetWindow().catch(()=>null), "页面错误",errors);
   throw error;

@@ -78,6 +78,7 @@ function modules(tabs:Preferences, checkFailed:boolean) {
     const line = row(names[id],id);
     line.dataset.tool = id;
     if (id === "reader") line.append(link("排版","font"));
+    if (id === "color") line.append(link("范围","sites"));
     if (id === "speed") line.append(link("键位","keys"));
     if (id === "image-preview") line.append(link("悬停","sites"));
     const input = toggle(names[id],state[id].enabled);
@@ -85,7 +86,7 @@ function modules(tabs:Preferences, checkFailed:boolean) {
       const enabled = input.checked;
       void commit(async () => {
         await update(id, value => { value.enabled = enabled; });
-        if (id === "speed" || id === "image-preview") await syncPages();
+        if (automatic.some(tool=>tool===id)) await syncPages();
       },input);
     };
     line.append(input);
@@ -239,7 +240,7 @@ async function shortcuts(seq:number) {
 async function sites(seq:number, tabs:Preferences) {
   for (const id of automatic) {
     const item = state[id];
-    const name = id === "speed" ? "倍速快捷键" : "图片悬停预览";
+    const name = id === "speed" ? "倍速快捷键" : id==="color" ? names.color : "图片悬停预览";
     const group = el("section",{attrs:{"data-scope":id}});
     group.append(text("h2",name));
     if (!item.enabled) {
@@ -258,6 +259,12 @@ async function sites(seq:number, tabs:Preferences) {
       };
       line.append(control);
       group.append(line);
+    }
+    if (id==="color") {
+      siteToggle("所有网站沿用同一配色",everywhere(item));
+      group.append(text("p",everywhere(item) ? "在任意网页切换配色，其他网页也会跟随。" : "在面板里选择的配色只对当前页面生效。","status"));
+      panel.append(group);
+      continue;
     }
     if (activeSite) siteToggle(new URL(activeSite).hostname,applies(item,activeSite),activeSite);
     siteToggle("所有网站",everywhere(item));
@@ -309,7 +316,7 @@ async function sites(seq:number, tabs:Preferences) {
     const line = row(all ? "所有网站" : pattern.replace(/\/\*$/,""));
     const remove = button("撤销权限",undefined,"撤销权限");
     remove.className = "subtle revoke";
-    remove.title = "撤销后，该范围内的倍速快捷键、图片悬停、网页时区和标签页休眠都会停用";
+    remove.title = "撤销后，该范围内的倍速快捷键、图片悬停、全站配色、网页时区和标签页休眠都会停用";
     remove.onclick = () => void commit(() => revoke(pattern), remove);
     line.append(remove);
     panel.append(line);
