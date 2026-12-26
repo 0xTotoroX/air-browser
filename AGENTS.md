@@ -52,7 +52,8 @@
 | `src/obsidian/image-zoom.ts`、`src/obsidian/image-size.ts` | 图片滚轮手势、编辑和阅读视图的引用定位与尺寸写入 |
 | `src/obsidian/outline-title.ts` | 按大纲所绑定的笔记判断篇名，保留章节跳转，视图关闭或停用时撤回过滤 |
 | `src/obsidian/selection-toolbar.ts`、`src/obsidian/selection-tools.ts` | 编辑选区浮层、格式命令、文字颜色与跨行定位。沿用宿主 CodeMirror 实例 |
-| `src/obsidian/code-reader.ts`、`src/obsidian/code-format.ts` | 文件扩展名关联、只读 CodeMirror 视图、Prism 语法着色与独立代码行号。验收启停、冲突、长文件和源文件不变 |
+| `src/obsidian/code-reader.ts`、`src/obsidian/code-format.ts` | 文件扩展名关联、只读 CodeMirror 视图、Prism 语法着色与独立代码行号。JSON 词库复用同一视图，按模式保留滚动位置，切换文件时清空状态 |
+| `src/obsidian/glossary.ts`、`glossary.test.ts` | 校验 v1 或旧数组，在当前标签内按分类只读排版。普通或损坏的 JSON 保持源码，验证同名与分类顺序、版本和字节上限 |
 | `src/obsidian/note-tools.ts`、`src/obsidian/markdown-blocks.ts` | 粘贴事件、排版命令、受保护区域、预览确认与单次编辑事务。只处理当前编辑器 |
 | `src/obsidian/paste-cleanup.ts`、`src/obsidian/note-format.ts`、`note-tools.test.ts` | 8 条粘贴清理和 6 条排版规则，验证属性值、非空白字符、保护范围及实际变更与预览一致 |
 | `src/obsidian/toolbar-glass.ts`、`src/vendor/liquid-glass.ts` | 选区工具栏的共用玻璃、资源释放及外部着色器。验证明暗背景、停用、滚动、降级和构建包中的许可 |
