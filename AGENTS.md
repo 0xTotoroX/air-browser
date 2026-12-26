@@ -14,7 +14,7 @@
 | [ego lite 本机核对](README.md#ego-lite-本机核对) · `src/browser/tabs/saved-groups.ts`、`native-groups/` | 专用安装按配置绑定来源。本机程序仅在内存中读保存记录，以摘要核对，返回是否命中。仅对待新建批次复查，异常时暂停新建。禁止直接在浏览器目录打开数据库、写配置或启动常驻服务。验收见 `tests/browser/saved-groups.ego.mjs` 和 `saved-records.cc` |
 | `src/browser/background.ts`、`entries/` | 事件后台核对脚本注册与权限，处理浏览器命令和跨帧调速，按标签显示当前视频倍速。图标与 _execute_action 共用工具栏点击事件。按需入口分别打包，keys、hover 与全站配色只在明确授权并开启后自动运行。keys 允许已授权的子帧独立回报播放器，后台按发送方绑定文档与标签 |
 | `src/browser/popup/`、`options/`、`ui/` | popup/bridge.ts 核对触发文档并派发命令，index.ts 管理页内面板，position.ts 计算可见边界，style.ts 定义独立样式。options 管理设置，ui/theme.mjs 提供浏览器统一色板及开关样式，ui 提供控件和倍速图标。保留原首页，功能开关与当前页面是否在使用分开 |
-| `src/browser/features/color/`、`entries/color.ts` | 在顶层页面采样背景明暗，按需反色并补偿媒体。阅读期间撤回滤镜，阅读配色沿用排版主题。从阅读返回后重新判断原页。全站范围仅在单独开启后沿用配色，原始模式不注册。见 `browser-color.test.ts` 和 `tests/browser/color.chromium.mjs` |
+| `src/browser/features/color/`、`entries/color.ts` | index.ts 采样背景明暗，浅色分支反色并补偿媒体。dark.ts 分批调整视口附近的浅底与文字，夜间页面仅统一中性底色，tones.ts 提供颜色换算和亮度规则，复用浏览器首页色板。阅读期间撤回滤镜，阅读配色沿用排版主题。从阅读返回后重新判断原页。全站范围仅在单独开启后沿用配色，原始模式不注册。见 `browser-color.test.ts` 和 `tests/browser/color.chromium.mjs` |
 | `src/browser/features/reader/`、`outline/`、`shared/reading.ts` | 本地识别正文、按允许的节点重建内容、排版与大纲切换。宿主在阅读成功后挂载已启用的大纲，自动挂载的大纲随阅读关闭。独立大纲按当前阅读区域切换标题来源 |
 | `src/browser/features/speed/`、`pip/`、`shared/video.ts` | 手动操作按需寻找当前视频。speed/memory.ts 单独保存主动选定的全局倍速，keys 仅在获准页面恢复，工具栏按媒体事件回读。画中画用原生视频接口，popup/picture.ts 在面板内直接控制本页小窗的源视频，关闭即释放。图片悬停与取消由 `features/image-preview/` 独立负责 |
 | `browser-*.test.ts`、`tests/browser/` | 配置与权限、独立构建、收藏保护、阅读与大纲、视频选择、工具栏和实际文档的隔离验收。`tabs-idle.chromium.mjs` 单独验证真实计时与底层标签编号变更后的恢复 |

@@ -1,17 +1,21 @@
 // [INPUT] Air 基准紫与系统明暗外观。
-// [OUTPUT] 浏览器首页、设置、页内面板和阅读工具使用的同一组颜色及开关。
+// [OUTPUT] 浏览器首页、网页深色、设置、面板与阅读工具共用的颜色及开关。
 // [POS] 构建时写入两个独立页面，按需脚本在自己的 Shadow DOM 内直接引用。
 // [PROTOCOL] 紫色只从浏览器色板读取。警告、正文纸张与内容本身有独立含义。
 import { iris } from "./iris.mjs";
 export const purple = iris.light.text;
 export const darkAccent = iris.dark.text;
 
+export const graphite = {
+  paper: "#1f1f20", ink: "#efeff3", muted: "#b4b2bf", line: "#404047", key: "#2c2c31",
+};
+
 export const palette = `
-  --paper:light-dark(#fafafd,#1f1f20);
-  --ink:light-dark(#24232a,#efeff3);
-  --muted:light-dark(#666570,#b4b2bf);
-  --line:light-dark(#e2e1e8,#404047);
-  --key:light-dark(#fff,#2c2c31);
+  --paper:light-dark(#fafafd,${graphite.paper});
+  --ink:light-dark(#24232a,${graphite.ink});
+  --muted:light-dark(#666570,${graphite.muted});
+  --line:light-dark(#e2e1e8,${graphite.line});
+  --key:light-dark(#fff,${graphite.key});
   --hover:light-dark(#f1f0f6,#37363f);
   --press:light-dark(#e8e7ef,#43414d);
   --accent:light-dark(${purple},${darkAccent});
