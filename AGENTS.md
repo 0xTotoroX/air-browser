@@ -40,7 +40,8 @@
 | `src/obsidian-room-model.ts`、`src/obsidian-room-field.ts`、`room-model.test.ts` | 房间投影与阻尼回位，和浏览器共用 `src/site-field.ts` 的局部笔触。验证不同帧率、拖放及关闭后的清理 |
 | `src/atlas/index.ts`、`src/atlas/catalog.ts`、`atlas.test.ts` | 首页真实目录、即时可见计数、搜索定位与滚动规则测试。点击时核对对象，避免同名误开 |
 | `src/atlas/wheel.ts`、`tests/obsidian/wheel.mjs` | 长目录的循环滚动、可见行复用、渐隐、停靠和键盘焦点。navigation.js 记住居中的文件对象并维护父子连线。用合成目录检查位移、定位和打开的目标 |
-| `src/atlas/navigation.js`、`src/atlas/style.css`、`src/atlas/renderer.js`、`assets/atlas/` | 导图排布、平滑连线、星轨与流光、地球和月球的本机渲染与贴图署名。验收跨层回退、窄栏、明暗切换和隐藏暂停 |
+| `src/atlas/connectors.ts` | 根据相邻条目边界调整转弯位置。静态线、高亮和流光共用路径，不改变节点排布 |
+| `src/atlas/navigation.js`、`src/atlas/style.css`、`src/atlas/renderer.js`、`assets/atlas/` | 导图排布、连线绘制、星轨与流光、地球和月球的本机渲染与贴图署名。验收跨层回退、窄栏、明暗切换和隐藏暂停 |
 | `src/obsidian/orbit-index.ts`、`src/obsidian/orbit-data.ts`、`orbit.test.ts` | 按库保存的本机隐藏路径、个人空间普通目录例外及目录更新事件。目录模式不维护最近文件快照。旧关系图组件不在星轨首页加载 |
 | `src/obsidian-native-drag.ts` | macOS 原生文件拖出，供 Air 单栏和首页使用。其他文件侧栏保留模式切换 |
 | `src/obsidian-web.ts` | 按笔记库启用幕布和 Cubox 网页入口，复用各自的持久会话和标签 |
