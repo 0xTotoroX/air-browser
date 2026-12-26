@@ -10,12 +10,15 @@ import { everywhere, revoke, setScope, syncPages } from "../core/sites";
 import { actions, combo, speedKeys, validKeys, type SpeedCommand } from "../core/shortcuts";
 import { button, dismiss, el, icon, showError, text, toggle, type Icon } from "../ui/controls";
 import { preferences, setPreference, type Preferences } from "../tabs/preferences";
+import { network } from "./network";
+import { rtcKey, watchRTC } from "../privacy/webrtc";
+import { zoneKey } from "../privacy/rules";
 import { healthKey, verifierEnabled } from "../tabs/saved-groups";
 
 const heading = document.querySelector("h1")!;
 const panel = document.querySelector<HTMLElement>("#panel")!;
 const nav = document.querySelector("nav")!;
-const pages = { modules:"功能模块", font:"阅读排版", keys:"快捷键", sites:"网站权限" };
+const pages = { modules:"功能模块", font:"阅读排版", keys:"快捷键", sites:"网站权限", privacy:"网络与隐私" };
 type Section = keyof typeof pages;
 const activeSite = sitePattern(new URL(location.href).searchParams.get("site") ?? undefined);
 const sections = (Object.keys(pages) as Section[]).filter(name => name!=="font" || features.includes("reader"));
@@ -51,6 +54,7 @@ async function commit(write:() => Promise<unknown>, control?:HTMLInputElement | 
     control.setAttribute("aria-busy","true");
     control.closest(".line")?.classList.add("pending");
   }
+  if (location.hash==="#privacy") panel.setAttribute("aria-busy","true");
   ++writing;
   ++revision;
   try {
@@ -305,7 +309,7 @@ async function sites(seq:number, tabs:Preferences) {
     const line = row(all ? "所有网站" : pattern.replace(/\/\*$/,""));
     const remove = button("撤销权限",undefined,"撤销权限");
     remove.className = "subtle revoke";
-    remove.title = "撤销后，该范围内的倍速快捷键、图片悬停和标签页休眠都会停用";
+    remove.title = "撤销后，该范围内的倍速快捷键、图片悬停、网页时区和标签页休眠都会停用";
     remove.onclick = () => void commit(() => revoke(pattern), remove);
     line.append(remove);
     panel.append(line);
@@ -321,6 +325,7 @@ async function draw() {
   try {
     const [fresh,tabs,health] = await Promise.all([readAll(),preferences(),
       section==="modules" && verifierEnabled() ? chrome.storage.local.get(healthKey) : undefined]);
+    const privacy = section==="privacy" ? await network(activeSite,row,commit) : null;
     if (seq !== revision) return;
     state = fresh;
     cancelRecording?.();
@@ -330,6 +335,7 @@ async function draw() {
       else link.removeAttribute("aria-current");
     }
     panel.replaceChildren();
+    if (privacy) panel.append(privacy);
     if (section === "modules") modules(tabs,health?.[healthKey]==="unavailable");
     if (section === "font") reader();
     if (section === "keys") await shortcuts(seq);
@@ -339,8 +345,15 @@ async function draw() {
         .find(el => el.getAttribute("aria-label") === focus)?.focus({preventScroll:true});
     }
   } catch (error) { showError(error); }
+  finally { if (seq===revision && !writing) panel.removeAttribute("aria-busy"); }
 }
 window.addEventListener("hashchange", () => { dismiss(); void draw(); });
-chrome.storage.local.onChanged.addListener(() => void draw());
+function refreshPrivacy() { if (location.hash==="#privacy") void draw(); }
+chrome.storage.local.onChanged.addListener(changes=>{
+  if (location.hash!=="#privacy" || changes[rtcKey] || changes[zoneKey]) void draw();
+});
+void watchRTC(refreshPrivacy);
+chrome.permissions.onAdded.addListener(()=>{void watchRTC(refreshPrivacy); refreshPrivacy();});
+
 chrome.permissions.onRemoved.addListener(() => void draw());
 void draw();

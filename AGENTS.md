@@ -9,6 +9,7 @@
 | `src/browser/ui/iris.mjs` | 仅浏览器 Air 使用的鸢尾紫色板，Obsidian 不依赖这个文件 |
 | `build.mjs`、`browser-package.mjs`、`install.mjs` | 两个宿主独立构建。按浏览器功能目录选择入口，构建和升级使用同一份文件清单，保留私人收藏与扩展身份 |
 | [浏览器工具](README.md#网页工具) · `src/browser/core/` | settings.ts 管理逐项配置和写入锁，shortcuts.ts 处理键码与输入保护，sites.ts 管理授权。dispatch.ts 只操作已核对的标签和文档，page.ts 在隔离环境控制每个功能的挂载、取消和清理 |
+| [网络与隐私](README.md#网络与隐私) · `src/browser/privacy/`、`options/network.ts` | rules.ts 解析站点，timezone.ts 按权限维护独立登记，clock.ts 由 build.mjs 按 zones.json 生成静态时区脚本，watch.ts 在规则变化时释放当前页。webrtc.ts 单独申请隐私权限、核对控制权和实际策略，关闭只撤销自身设置。测试见 `browser-privacy.test.ts`、`tests/browser/privacy.chromium.mjs` |
 | [标签页管理](README.md#标签页管理) · `src/browser/tabs/` | model.ts 只计算临时任务和重复项，controller.ts 核对页面后切换、标记或复用，view.ts 接入首页搜索。preferences.ts 核对可选权限和本机设置，background.ts 协调会话清理和定时器，idle.ts 只检查获准的后台网页。site-groups.ts 判断同站候选，grouping.ts 在单独开启后串行复核、复用或新建原生组，持久化防重摘要。禁止删除普通网页、跨窗移动或改名已有组。测试见 `browser-tabs.test.ts`、`tests/browser/tabs.chromium.mjs` 与 `tests/browser/grouping.chromium.mjs` |
 | [ego lite 本机核对](README.md#ego-lite-本机核对) · `src/browser/tabs/saved-groups.ts`、`native-groups/` | 专用安装按配置绑定来源。本机程序仅在内存中读保存记录，以摘要核对，返回是否命中。仅对待新建批次复查，异常时暂停新建。禁止直接在浏览器目录打开数据库、写配置或启动常驻服务。验收见 `tests/browser/saved-groups.ego.mjs` 和 `saved-records.cc` |
 | `src/browser/background.ts`、`entries/` | 事件后台核对脚本注册与权限，处理浏览器命令和跨帧调速，按标签显示当前视频倍速。图标与 _execute_action 共用工具栏点击事件。按需入口分别打包，keys 与 hover 只在明确授权并开启后自动运行。keys 允许已授权的子帧独立回报播放器，后台按发送方绑定文档与标签 |

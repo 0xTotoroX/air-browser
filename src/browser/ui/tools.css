@@ -86,3 +86,20 @@ output { font-size:.95rem; width:56px; text-align:right; font-variant-numeric:ta
   .settings nav svg { display:none; }
   .line input[type=range] { width:38%; }
 }
+
+.network .zone-heading { margin-top:36px; border-top:none; }
+.network .status,.network .compact { overflow-wrap:anywhere; max-width:56%; }
+.network .network-help,.network .network-warning { margin:6px 0 0; font-size:15px; color:var(--muted); }
+.network .network-warning { color:var(--danger); }
+.network .zone-input { font:inherit; font-size:15px; color:inherit; background:var(--key); min-height:36px;
+  border:1px solid var(--line); border-radius:8px; padding:6px 10px; min-width:0; width:262px; cursor:text; }
+.network .line .zone-input { max-width:64%; }
+.zone-form { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 0; }
+.zone-form .zone-input { flex:1 1 175px; }
+.zone-form .compact { color:var(--accent); font-size:15px; font-weight:550; }
+@media (max-width:500px) {
+  .network .line:has(.zone-input) { align-items:stretch; flex-direction:column; }
+  .network .line .zone-input { width:100%; max-width:none; }
+  .zone-form .zone-input { flex-basis:100%; }
+}
+#panel[aria-busy] .network { pointer-events:none; }

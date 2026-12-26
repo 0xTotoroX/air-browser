@@ -50,6 +50,7 @@ async function handle(request:PanelRequest, sender:chrome.runtime.MessageSender,
     else {
       const url = new URL(chrome.runtime.getURL("options.html"));
       url.searchParams.set("site",site);
+      url.searchParams.set("sourceTab",String(tabId));
       url.hash = "modules";
       await chrome.tabs.create({url:url.href,windowId:sender.tab.windowId});
     }

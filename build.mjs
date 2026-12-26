@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { browserManifest, browserScripts, browserStatic, featureIDs, icons, retiredFiles } from "./browser-package.mjs";
+import { browserManifest, browserScripts, browserStatic, featureIDs, icons, retiredFiles, zoneNames, zoneFile } from "./browser-package.mjs";
 
 const root = import.meta.dirname;
 const targets = {
@@ -62,6 +62,16 @@ for (const asset of target.assets ?? []) {
   fs.copyFileSync(path.join(root, "assets", asset), destination);
 }
 if (name === "browser") {
+  // MAIN 脚本不能同步读取扩展配置。每个站只登记一个带时区常量的静态入口。
+  const clock = execFileSync(process.env.AIR_BUN || "bun", [
+    "build", path.join(root, "src/browser/privacy/clock.ts"), "--target=browser", "--format=iife", "--minify",
+  ], {encoding:"utf8"});
+  if (!clock.includes("__AIR_ZONE__")) throw Error("网页时区入口缺失");
+  fs.mkdirSync(path.join(output,"zones"), {recursive:true});
+  for (const zone of zoneNames) {
+    if (!/^[A-Za-z0-9_/-]+$/.test(zone)) throw Error("时区名称无效");
+    fs.writeFileSync(path.join(output,zoneFile(zone)),clock.replaceAll("__AIR_ZONE__",zone));
+  }
   for (const script of retiredFiles) fs.rmSync(path.join(output, script), { force: true });
 }
 fs.writeFileSync(path.join(output, "manifest.json"), JSON.stringify(target.manifest, null, 2) + "\n");

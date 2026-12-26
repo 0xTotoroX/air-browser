@@ -5,6 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+export const zoneNames = JSON.parse(fs.readFileSync(new URL("src/browser/privacy/zones.json", import.meta.url),"utf8"));
+export const zoneFile = name => "zones/" + name.replaceAll("/", "_") + ".js";
 export const icons = Object.fromEntries([16, 32, 48, 128].map(size => [size, "icons/" + size + ".png"]));
 const modules = ["reader", "outline", "speed", "pip", "image-preview"];
 export const featureIDs = modules.filter(id =>
@@ -14,6 +16,7 @@ export const browserScripts = {
   "popup.js": "browser/popup/index.ts",
   "options.js": "browser/options/index.ts",
   "background.js": "browser/background.ts",
+  "zone-watch.js": "browser/privacy/watch.ts",
   ...Object.fromEntries(featureIDs.map(id => [id + ".js", "browser/entries/" + id + ".ts"])),
   ...(featureIDs.some(id => id === "speed" || id === "pip") ? { "video.js": "browser/entries/video.ts" } : {}),
   ...(featureIDs.includes("speed") ? { "keys.js": "browser/entries/keys.ts" } : {}),
@@ -25,7 +28,7 @@ export const browserStatic = {
   "browser/ui/tools.css": "tools.css",
 };
 export const browserFiles = [
-  ...Object.keys(browserScripts), ...Object.values(browserStatic), ...Object.values(icons), "manifest.json",
+  ...zoneNames.map(zoneFile), ...Object.keys(browserScripts), ...Object.values(browserStatic), ...Object.values(icons), "manifest.json",
 ];
 
 // 仅允许清理由本构建器负责的已退役文件，绝不根据目标目录内容猜测。
@@ -51,6 +54,6 @@ export const browserManifest = {
       ...(key ? {suggested_key:{default:"Alt+Shift+"+key, mac:"MacCtrl+Shift+"+key}} : {}),
     }])),
   permissions: ["favicon", "activeTab", "scripting", "storage"],
-  optional_permissions: ["tabs", "tabGroups", "alarms"],
+  optional_permissions: ["tabs", "tabGroups", "alarms", "privacy"],
   optional_host_permissions: ["https://*/*", "http://*/*"],
 };

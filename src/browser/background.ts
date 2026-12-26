@@ -2,6 +2,7 @@
 // [OUTPUT] 对已授权网站注册轻量监听，协调跨帧调速，按标签显示播放器实际倍速。
 // [POS] Manifest V3 事件入口。网页状态留在各自文档，后台可以随时休眠。
 // [PROTOCOL] 标签管理需单独启用，不查询历史，不向未授权的网站发送工具脚本。
+import { syncZones } from "./privacy/timezone";
 import { registerTabs } from "./tabs/background";
 import { automatic, features, read, storageKey, type AutoID } from "./core/settings";
 import { patterns, removeUnavailable } from "./core/sites";
@@ -55,6 +56,13 @@ function reconcile(reload = false) {
 }
 registerPanel(reconcile);
 registerTabs();
+// 独立恢复时区登记，故障不阻止其他网页工具工作。
+function restoreZones() {
+  void syncZones().catch(()=>console.warn("网页时区未恢复，请检查网站权限"));
+}
+chrome.runtime.onInstalled.addListener(restoreZones);
+chrome.runtime.onStartup.addListener(restoreZones);
+chrome.permissions.onRemoved.addListener(restoreZones);
 
 // 旧版把左侧入口注册为持久脚本。只清理它自己的登记和开关。
 async function retireEdge() {
