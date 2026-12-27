@@ -1,0 +1,293 @@
+// [INPUT] X 首页新旧布局、可见区域与回看开关
+// [OUTPUT] 仅发送可见的普通推文，导航栏按钮和按键打开本地回看
+// [ROLE] 监听可见文档，切换路由、停用或重载后撤销观察与入口
+import { key, parseSite, readSite } from "../enhancements/config";
+import { tweet, type Tweet } from "./model";
+
+const posts = 'article[data-testid="tweet"],article:has([data-engagement-action]),[role="article"][data-href]';
+const excluded =
+  '[data-testid="placementTracking"],[data-promoted="true"],[data-testid="promotedTweet"],[data-fs-hidden-tweet],[data-fs-custom-fold="1"],[hidden],[aria-hidden="true"]';
+const quoteFrame = 'div[role="link"],[data-slot="embedded-tweet-frame"],[data-testid="quoteTweet"]';
+function content(el: Element | null) {
+  if (!el) return "";
+  const clone = el.cloneNode(true) as Element;
+  clone
+    .querySelectorAll('[class*="immersive-translate-target"],[hidden],script,style')
+    .forEach((n) => n.remove());
+  clone.querySelectorAll("img[alt]").forEach((n) => n.replaceWith(n.getAttribute("alt") || ""));
+  clone.querySelectorAll("br").forEach((n) => n.replaceWith("\n"));
+  return clone.textContent?.trim() ?? "";
+}
+export function extract(post: HTMLElement): Tweet | null {
+  if (
+    post.closest(excluded) ||
+    post.querySelector(
+      '[data-ad-id],[data-testid="promotedIndicator"],[id$="-promoted"],a[href*="ads.twitter.com/"] + button,a[href*="/i/ads/"] + button',
+    )
+  )
+    return null;
+  const own = (sel: string) => [...post.querySelectorAll(sel)].find((el) => !el.closest(quoteFrame)) ?? null;
+  const time = own('time,[id$="-time"]');
+  if (!time) return null;
+  const address = post.dataset.href || time.closest("a")?.getAttribute("href") || "";
+  const match = address.match(/^\/([a-zA-Z0-9_]{1,15})\/status\/(\d{1,22})(?:[/?#]|$)/);
+  if (!match) return null;
+  const author = '[data-testid="User-Name"],[id$="-author"]';
+  const body = '[data-testid="tweetText"],[id$="-text"]';
+  const name = (e: Element | null) =>
+    content(e?.querySelector('[dir="auto"]') ?? e?.firstElementChild ?? e).split("\n")[0];
+  const quote = post.querySelector(quoteFrame);
+  const context = content(own('[data-testid="socialContext"],[id$="-social"]'));
+  const video = !!own(
+    'video,[data-testid="videoPlayer"],[data-testid="videoComponent"],img[src*="video_thumb"]',
+  );
+  const image = !!own(
+    '[data-testid="tweetPhoto"] img:not([src*="video_thumb"]),[id$="-attachments"] img[src*="/media/"]',
+  );
+  const media = [
+    ...post.querySelectorAll<HTMLImageElement | HTMLVideoElement>(
+      '[data-testid="tweetPhoto"] img,[id$="-attachments"] img[src*="/media/"],video[poster],img[src*="video_thumb"]',
+    ),
+  ]
+    .filter((el) => !el.closest(quoteFrame))
+    .map((el) => (el instanceof HTMLVideoElement ? el.poster : el.currentSrc || el.src));
+  const avatar = own('[data-testid="Tweet-User-Avatar"] img,.x-avatar img')?.getAttribute("src");
+  const text = content(own(body));
+  const quoted = quote
+    ? {
+        name: name(quote.querySelector(author) ?? quote.querySelector('[dir="auto"]:not([lang])')),
+        text: content(quote.querySelector(body) ?? quote.querySelector("[lang]")),
+      }
+    : null;
+  if (!text && !quoted && !image && !video) return null;
+  return tweet({
+    id: match[2],
+    handle: match[1],
+    name: name(own(author)),
+    text,
+    quote: quoted,
+    context,
+    image,
+    video,
+    media,
+    avatar,
+    postedAt: time.getAttribute("datetime"),
+  });
+}
+
+function watch(signal: AbortSignal) {
+  const link = document.createElement("button");
+  link.type = "button";
+  link.dataset.airRewind = "";
+  link.title = "浏览历史 · Alt + Shift + R";
+  link.setAttribute("aria-label", "浏览历史");
+  link.style.cssText =
+    "display:flex;align-items:center;gap:16px;max-width:100%;padding:12px;border-radius:30px;background:transparent;cursor:pointer;color:inherit;font:inherit;font-size:19px;border:none";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.style.cssText =
+    "width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none";
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", "M3 5v5h5M3.5 10a8.7 8.7 0 1 1 1 6M12 7v5l3 2");
+  svg.append(path);
+  const label = document.createElement("span");
+  label.textContent = "浏览历史";
+  link.append(svg, label);
+  const send = async (msg: object) => {
+    try {
+      if (await chrome.runtime.sendMessage(msg)) return true;
+    } catch {}
+    link.title = "回看暂不可用，请检查 Air 权限或刷新网页";
+    return false;
+  };
+  const open = () => void send({ type: "air.x.open" });
+  link.addEventListener(
+    "click",
+    (e) => {
+      if (e.isTrusted) open();
+    },
+    { signal },
+  );
+  link.addEventListener("mouseenter", () => (link.style.background = "rgba(128,128,128,.16)"), { signal });
+  link.addEventListener("mouseleave", () => (link.style.background = "transparent"), { signal });
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (
+        !e.isTrusted ||
+        e.repeat ||
+        e.defaultPrevented ||
+        !e.altKey ||
+        !e.shiftKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.code !== "KeyR" ||
+        (e.target as Element)?.closest?.('input,textarea,[contenteditable],[role="textbox"]')
+      )
+        return;
+      e.preventDefault();
+      open();
+    },
+    { signal },
+  );
+  let frame = 0;
+  const tracked = new Set<HTMLElement>();
+  const inView = new Set<HTMLElement>();
+  const observerView = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const el = entry.target as HTMLElement;
+        if (entry.isIntersecting && tracked.has(el)) inView.add(el);
+        else inView.delete(el);
+      }
+      queue();
+    },
+    { threshold: [0, 0.25, 0.5, 0.75, 1] },
+  );
+  let dirty = true;
+  function observe() {
+    for (const el of tracked)
+      if (!el.isConnected || route !== "/home" || !el.matches(posts)) {
+        observerView.unobserve(el);
+        tracked.delete(el);
+        inView.delete(el);
+      }
+    if (route === "/home")
+      for (const el of document.querySelectorAll<HTMLElement>(posts)) {
+        if (!tracked.has(el)) {
+          tracked.add(el);
+          observerView.observe(el);
+        }
+      }
+  }
+  const active = new Map<string, string>();
+  let route = location.pathname;
+  function scan() {
+    frame = 0;
+    if (signal.aborted || document.hidden) return;
+    if (!chrome.runtime?.id) return;
+    if (route !== location.pathname) {
+      active.clear();
+      dirty = true;
+      route = location.pathname;
+    }
+    const home = document.querySelector(
+      'header nav a[href="/home"],[data-rail-overflow] nav a[href="/home"],nav[role="navigation"] a[href="/home"]',
+    );
+    const nav = home?.closest("nav");
+    if (nav) {
+      if (!nav.contains(link)) nav.append(link);
+      if (label.hidden !== nav.clientWidth < 158) label.hidden = nav.clientWidth < 158;
+    } else link.remove();
+    if (dirty) {
+      dirty = false;
+      observe();
+    }
+    if (route !== "/home") return;
+    const visible = new Set<string>();
+    for (const post of inView) {
+      if (
+        post.parentElement?.closest(posts) ||
+        post.closest('aside,[role="dialog"],[data-testid="sidebarColumn"]')
+      )
+        continue;
+      const r = post.getBoundingClientRect();
+      const height = Math.min(innerHeight, r.bottom) - Math.max(0, r.top);
+      if (
+        r.width <= 0 ||
+        r.left >= innerWidth ||
+        r.right <= 0 ||
+        height <= 0 ||
+        height < Math.min(r.height * 0.5, innerHeight * 0.4) ||
+        !post.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      )
+        continue;
+      const item = extract(post);
+      if (!item || visible.has(item.id)) continue;
+      visible.add(item.id);
+      const previous = active.get(item.id),
+        data = JSON.stringify(item);
+      if (previous === data) continue;
+      active.set(item.id, data);
+      void send({ type: "air.x.seen", item, update: previous !== undefined }).then((ok) => {
+        if (!ok && active.get(item.id) === data) active.delete(item.id);
+      });
+    }
+    for (const id of active.keys()) if (!visible.has(id)) active.delete(id);
+  }
+  function queue() {
+    if (!frame && !signal.aborted && !document.hidden) frame = requestAnimationFrame(scan);
+  }
+  const observer = new MutationObserver(() => {
+    dirty = true;
+    queue();
+  });
+  observer.observe(document, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: [
+      "data-href",
+      "href",
+      "hidden",
+      "aria-hidden",
+      "data-fs-hidden-tweet",
+      "data-fs-custom-fold",
+    ],
+  });
+  document.addEventListener("scrollend", queue, { capture: true, passive: true, signal });
+  document.addEventListener("visibilitychange", queue, { signal });
+  window.addEventListener("resize", queue, { signal });
+  window.addEventListener("popstate", queue, { signal });
+  (window as Window & { navigation?: EventTarget }).navigation?.addEventListener("currententrychange", queue, {
+    signal,
+  });
+  signal.addEventListener(
+    "abort",
+    () => {
+      observer.disconnect();
+      observerView.disconnect();
+      cancelAnimationFrame(frame);
+      link.remove();
+      active.clear();
+    },
+    { once: true },
+  );
+  queue();
+}
+
+export function rewind(signal: AbortSignal) {
+  if (chrome.extension.inIncognitoContext) return;
+  let current: AbortController | undefined;
+  let updated = false;
+  function sync(on: boolean) {
+    if (!on) {
+      current?.abort();
+      current = undefined;
+    } else if (!current && !signal.aborted) {
+      current = new AbortController();
+      watch(current.signal);
+    }
+  }
+  const changed = (changes: Record<string, chrome.storage.StorageChange>) => {
+    if (!changes[key("x")]) return;
+    updated = true;
+    const x = parseSite("x", changes[key("x")].newValue);
+    sync(x.enabled && x.record);
+  };
+  chrome.storage.local.onChanged.addListener(changed);
+  signal.addEventListener(
+    "abort",
+    () => {
+      current?.abort();
+      if (chrome.runtime?.id) chrome.storage.local.onChanged.removeListener(changed);
+    },
+    { once: true },
+  );
+  void readSite("x")
+    .then((x) => {
+      if (!updated) sync(x.enabled && x.record);
+    })
+    .catch(() => {});
+}

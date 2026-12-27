@@ -1,7 +1,8 @@
 // [INPUT] 时间线宽度、界面精简选项和 X 当前页面
 // [OUTPUT] 仅影响信息流的本机样式，搜索、发帖和已打开的会话保留站点布局
 // [ROLE] 兼容主栏标识和新版导航栏两种页面结构
-// [PROTOCOL] 只折叠明确的推广标记，不读取推文内容，不调用账号操作或下载外部规则
+// [PROTOCOL] 布局不读取推文。仅在单独启用回看时记录首页可见内容，不调用账号操作
+import {rewind} from "../xtools/capture";
 import {mountSite} from "./page";
 import type {Choices} from "./config";
 
@@ -98,4 +99,4 @@ export function timelineStyles(cfg:Choices<"x">,path:string) {
   return css;
 }
 
-if (typeof window!=="undefined") mountSite("x",timelineStyles);
+if (typeof window!=="undefined") mountSite("x",timelineStyles,rewind);

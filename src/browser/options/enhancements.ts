@@ -47,6 +47,11 @@ export async function enhancements(row:(title:string)=>HTMLDivElement,commit:Com
       }
       group.append(sub);
     }
+    if(id==="x"){
+      const history=row("浏览历史");
+      history.append(el("a",{className:"compact",text:"查看与管理",attrs:{href:"rewind.html",target:"_blank",rel:"noopener"}}));
+      group.append(history);
+    }
     return group;
   }));
   host.append(...groups);

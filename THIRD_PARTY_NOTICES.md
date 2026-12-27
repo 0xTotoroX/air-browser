@@ -14,6 +14,8 @@ Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展
 
 ## 功能与接口参考
 
+- [Rewind for X 推文回看](https://chromewebstore.google.com/detail/ejigodeghgpnkcicikcfmhiedgdecdal) 0.2.1 的首页可见范围、搜索筛选及旧记录字段。Air 自行实现页面观察、去重、IndexedDB 存储和管理界面，未打包该扩展的代码、图标或 OCR 资源。
+
 - [Dark Reader](https://github.com/darkreader/darkreader) 的深色显示和媒体保护思路。Air 使用自己的颜色规则，未集成 Dark Reader 引擎。
 - [Gloam Timezone Extension](https://github.com/Valaciel/Gloam-Timezone-Extension) 的按站点时区设计。Air 的日期和格式化处理独立实现，不打包该 GPL 项目的脚本。
 - WebRTC Network Limiter（The WebRTC project authors）的四种网络策略。Air 直接调用浏览器提供的隐私设置接口。

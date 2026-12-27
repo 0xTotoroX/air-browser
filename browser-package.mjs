@@ -18,6 +18,7 @@ export const browserScripts = {
   "background.js": "browser/background.ts",
   "web-ithome.js": "browser/enhancements/ithome.ts",
   "web-youtube.js": "browser/enhancements/youtube.ts",
+  "rewind.js": "browser/xtools/view.ts",
   "web-x.js": "browser/enhancements/x.ts",
   "zone-watch.js": "browser/privacy/watch.ts",
   ...Object.fromEntries(featureIDs.map(id => [id + ".js", "browser/entries/" + id + ".ts"])),
@@ -26,6 +27,8 @@ export const browserScripts = {
   ...(featureIDs.includes("image-preview") ? { "hover.js": "browser/entries/hover.ts" } : {}),
 };
 export const browserStatic = {
+  "browser/xtools/rewind.html": "rewind.html",
+  "browser/xtools/rewind.css": "rewind.css",
   "newtab.html": "newtab.html", "launcher.css": "air.css",
   "browser/options/index.html": "options.html",
   "browser/ui/tools.css": "tools.css",

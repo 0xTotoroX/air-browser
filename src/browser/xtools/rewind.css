@@ -1,0 +1,221 @@
+/* [INPUT] Air 设置页的色板、字号与明暗外观
+ * [OUTPUT] 本机历史时间线、管理操作与窄屏布局
+ * [ROLE] 独立扩展页的样式，不影响 X 站点
+ */
+main {
+  width: min(100% - 36px, 760px);
+  margin: clamp(24px, 6vh, 68px) auto 84px;
+}
+header,
+.bar,
+.author,
+.search,
+#filters {
+  display: flex;
+  align-items: center;
+}
+header {
+  gap: 18px;
+  margin-bottom: 28px;
+}
+h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.wordmark {
+  padding: 0 2px;
+}
+.wordmark:hover {
+  background: none;
+  color: var(--accent);
+}
+#manage,
+#total,
+#erase,
+.author button {
+  margin-left: auto;
+}
+#manage,
+#more,
+.actions button {
+  font-size: 15px;
+  color: var(--accent);
+  padding: 7px 13px;
+}
+#manage[aria-expanded="true"],
+#filters button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--accent);
+}
+#settings {
+  margin-bottom: 22px;
+  border-block: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+#settings .line {
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#settings .compact,
+.actions button:first-of-type {
+  margin-left: -8px;
+}
+#settings p,
+#total,
+#state,
+.author,
+.types,
+.when {
+  font-size: 14px;
+  color: var(--muted);
+}
+#erase {
+  color: var(--danger);
+}
+#report:not(:empty) {
+  margin: 12px 0;
+  color: var(--accent);
+}
+.search {
+  border: 1px solid var(--line);
+  background: var(--key);
+  border-radius: 12px;
+  padding: 0 14px;
+  gap: 10px;
+  color: var(--muted);
+}
+.search:focus-within {
+  border-color: var(--accent);
+}
+.search input {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: text;
+}
+.bar {
+  margin: 14px 0 30px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#filters {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+#filters button {
+  font-size: 15px;
+  border-radius: 20px;
+  padding: 6px 14px;
+  color: var(--muted);
+}
+h2 {
+  font-size: 15px;
+  color: var(--accent);
+  margin: 30px 0 0;
+}
+article {
+  padding: 18px 0;
+  overflow-wrap: anywhere;
+}
+article + article {
+  border-top: 1px solid var(--line);
+}
+.author {
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.author strong {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+}
+.author button {
+  font-size: 14px;
+  padding: 3px 8px;
+}
+.author button:hover {
+  color: var(--danger);
+}
+.body {
+  display: block;
+  white-space: pre-wrap;
+  padding: 6px 0;
+  line-height: 1.7;
+}
+.body:hover {
+  background: transparent;
+  color: var(--accent);
+}
+.quote {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 8px;
+}
+.types {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+#more {
+  display: block;
+  margin: 24px auto;
+}
+.empty {
+  text-align: center;
+  color: var(--muted);
+  margin: 64px 0;
+}
+@media (max-width: 540px) {
+  header {
+    gap: 12px;
+  }
+  h1 {
+    font-size: 1.18rem;
+  }
+  #filters button {
+    padding: 5px 9px;
+  }
+  .author .when {
+    order: 4;
+    flex-basis: 100%;
+  }
+  .actions button {
+    padding-inline: 9px;
+  }
+  #filters {
+    gap: 0;
+  }
+}
+
+.types {
+  align-items: center;
+}
+.types button {
+  font-size: 14px;
+  padding: 3px 7px;
+  color: var(--accent);
+}
+.previews {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.previews img {
+  border-radius: 10px;
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+}
