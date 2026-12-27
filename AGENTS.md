@@ -13,6 +13,7 @@
 | 路径 | 职责 |
 | --- | --- |
 | [构建](build.mjs) · [安装](install.mjs) | 构建浏览器扩展，安装前检查目标并备份将被覆盖的文件 |
+| [设计手册](scripts/AGENTS.md) | `node scripts/design.mjs` 用隔离数据生成[设计样例](DESIGN.md#离线设计手册)，不进入扩展安装清单 |
 | [自动检查](.github/workflows/ci.yml) | 构建并运行本仓库测试，不发布或安装 |
 | `src/utils.ts` | DOM 操作与排序工具 |
 | [浏览器清单](browser-package.mjs) | 独立入口、可选权限、安装文件与旧文件清理清单 |

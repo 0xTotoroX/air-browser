@@ -15,6 +15,8 @@ bun test --timeout 30000
 
 构建目录为 `build/browser/`。安装和升级沿用原来的扩展目录和身份。阅读测试需要 Chromium，路径见[隔离验收](#隔离验收)。
 
+运行 `node scripts/design.mjs`，打开 `artifacts/design-system/index.html` 查看[离线设计手册](DESIGN.md#离线设计手册)。可试用网页工具开关和模拟授权，不会改变浏览器权限。
+
 ## 浏览器
 
 在项目根目录运行 `node ./build.mjs browser`。使用 Chromium 的扩展程序管理页加载 `./build/browser`，或用 `node ./install.mjs browser <私有扩展目录>` 生成一份本机目录后加载。随包的默认网址位于 `./src/default-bookmarks.json`。

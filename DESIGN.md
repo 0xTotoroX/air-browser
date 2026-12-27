@@ -85,6 +85,17 @@ LoreLab 在设置中使用独立的对话图标和名称。页面标题直接写
 
 字体与主题在独立设置页预览，阅读时修改排版尽量保留相对位置。快捷键与图片预览的自动运行分别设置，单站和所有网站两种范围要能区分。停用工具不改变已有收藏。
 
+## 离线设计手册
+
+在源码根目录运行 `node scripts/design.mjs`，打开 `artifacts/design-system/index.html`。[样例](scripts/design-sample.ts)使用实际开关、图标、按钮及[设置页样式](src/browser/ui/tools.css)，不加载浏览器扩展，也不申请权限。色卡来自当前控件的[主题变量](src/browser/ui/theme.mjs)。
+
+| 选择与原因 | 验证动作 | 必须避免 |
+| --- | --- | --- |
+| 启停使用[开关](src/browser/ui/controls.ts)，让当前值一直可见 | 打开 `#toggle/failed`，用 Tab 与空格重试。等待时保留位置，确认后恢复焦点 | 提示失败却保留未保存的新值，或允许重复提交 |
+| 授权和撤销用写明动作的按钮，域名不能省略 | 打开 `#permission/denied`，输入长域名，缩到 240 px。模拟授权后核对范围及撤销入口 | 把拒绝当成授权，或只凭紫色判断网站能否访问 |
+
+开启「并排对照」后，右边重试不能改变左边的基准状态。「重置」恢复当前组默认值。改[实际授权流程](src/browser/options/index.ts)时同步样例，并在隔离浏览器验证实际授权回执、扩展存储和撤销后果。
+
 ## 按影响范围验收
 
 用合成数据在隔离环境验证受影响的场景。涉及 Volair 原生交接时，另查[原生行为](https://github.com/0xTotoroX/volair/blob/main/AGENTS.md#验证)和服务回执。
