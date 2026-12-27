@@ -14,6 +14,8 @@ Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展
 
 ## 功能与接口参考
 
+- [FeedSieve](https://feedsieve.win/) 的本地标记、可恢复折叠与个人关键词导出格式。Air 独立实现规则判断，不分发其代码、账号数据库或关键词包。
+
 - [Rewind for X 推文回看](https://chromewebstore.google.com/detail/ejigodeghgpnkcicikcfmhiedgdecdal) 0.2.1 的首页可见范围、搜索筛选及旧记录字段。Air 自行实现页面观察、去重、IndexedDB 存储和管理界面，未打包该扩展的代码、图标或 OCR 资源。
 
 - [Dark Reader](https://github.com/darkreader/darkreader) 的深色显示和媒体保护思路。Air 使用自己的颜色规则，未集成 Dark Reader 引擎。

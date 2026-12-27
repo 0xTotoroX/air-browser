@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>X 本地智能过滤 · Air</title>
+    <link rel="icon" href="icons/48.png" />
+    <link rel="stylesheet" href="tools.css" />
+    <link rel="stylesheet" href="filters.css" />
+    <script defer src="filters.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="wordmark" href="options.html#enhancements" title="网站增强">Air</a>
+        <h1>X 本地智能过滤</h1>
+        <a href="options.html#enhancements" id="state" class="compact">网站增强设置</a>
+      </header>
+      <form id="rules">
+        <div class="columns">
+          <section>
+            <h2>过滤范围</h2>
+            <div id="places"></div>
+            <h2>本地判断</h2>
+            <div id="checks"></div>
+            <p>只保护页面上能识别的已关注账号。需要始终放行的账号请加入「始终显示」。</p>
+          </section>
+          <section>
+            <div class="head">
+              <h2>我的规则</h2>
+              <input type="file" id="file" accept=".json,application/json" hidden />
+              <button type="button" id="load" class="compact">导入</button>
+              <button type="button" id="export" class="compact">导出</button>
+            </div>
+            <p>每行一条。可导入 Air 规则，或从 FeedSieve 个人配置中只取自定义关键词。</p>
+            <div id="lists"></div>
+            <details>
+              <summary>试算一条推文</summary>
+              <input id="author" type="text" aria-label="试算账号" placeholder="@账号" autocomplete="off" />
+              <textarea
+                id="body"
+                rows="3"
+                aria-label="试算正文"
+                placeholder="粘贴正文，仅在此页试算"
+              ></textarea>
+              <label class="test"><input type="checkbox" id="reply" />这是一条回复</label>
+              <button id="try" type="button" class="compact">试算</button>
+              <span id="result" role="status"></span>
+            </details>
+            <details>
+              <summary>本机折叠统计</summary>
+              <div id="stats"></div>
+              <button id="clear" type="button" class="compact">清除统计</button>
+            </details>
+          </section>
+        </div>
+        <footer>
+          <span id="notice" role="alert" hidden></span>
+          <span id="report" role="status"></span>
+          <button type="button" id="reset">撤销编辑</button>
+          <button id="apply" type="submit">保存规则</button>
+        </footer>
+      </form>
+    </main>
+  </body>
+</html>

@@ -18,6 +18,7 @@ export const browserScripts = {
   "background.js": "browser/background.ts",
   "web-ithome.js": "browser/enhancements/ithome.ts",
   "web-youtube.js": "browser/enhancements/youtube.ts",
+  "filters.js": "browser/xtools/preferences.ts",
   "rewind.js": "browser/xtools/view.ts",
   "web-x.js": "browser/enhancements/x.ts",
   "zone-watch.js": "browser/privacy/watch.ts",
@@ -27,6 +28,8 @@ export const browserScripts = {
   ...(featureIDs.includes("image-preview") ? { "hover.js": "browser/entries/hover.ts" } : {}),
 };
 export const browserStatic = {
+  "browser/xtools/filters.html": "filters.html",
+  "browser/xtools/filters.css": "filters.css",
   "browser/xtools/rewind.html": "rewind.html",
   "browser/xtools/rewind.css": "rewind.css",
   "newtab.html": "newtab.html", "launcher.css": "air.css",

@@ -1,7 +1,9 @@
-// [INPUT] X 首页新旧布局、可见区域与回看开关
+// [INPUT] X 新旧布局、可见区域、独立的回看和本地过滤选项
 // [OUTPUT] 仅发送可见的普通推文，导航栏按钮和按键打开本地回看
 // [ROLE] 监听可见文档，切换路由、停用或重载后撤销观察与入口
-import { key, parseSite, readSite } from "../enhancements/config";
+import { key, parseSite } from "../enhancements/config";
+import { folds } from "./filter";
+import { ruleKey, parseRules, scope, type Rules } from "./rules";
 import { tweet, type Tweet } from "./model";
 
 const posts = 'article[data-testid="tweet"],article:has([data-engagement-action]),[role="article"][data-href]';
@@ -75,7 +77,8 @@ export function extract(post: HTMLElement): Tweet | null {
   });
 }
 
-function watch(signal: AbortSignal) {
+function watch(signal: AbortSignal, record: boolean, active: Map<string, string>, rules?: Rules) {
+  const local = rules ? folds(signal, rules, queue) : null;
   const link = document.createElement("button");
   link.type = "button";
   link.dataset.airRewind = "";
@@ -110,26 +113,27 @@ function watch(signal: AbortSignal) {
   );
   link.addEventListener("mouseenter", () => (link.style.background = "rgba(128,128,128,.16)"), { signal });
   link.addEventListener("mouseleave", () => (link.style.background = "transparent"), { signal });
-  document.addEventListener(
-    "keydown",
-    (e) => {
-      if (
-        !e.isTrusted ||
-        e.repeat ||
-        e.defaultPrevented ||
-        !e.altKey ||
-        !e.shiftKey ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.code !== "KeyR" ||
-        (e.target as Element)?.closest?.('input,textarea,[contenteditable],[role="textbox"]')
-      )
-        return;
-      e.preventDefault();
-      open();
-    },
-    { signal },
-  );
+  if (record)
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (
+          !e.isTrusted ||
+          e.repeat ||
+          e.defaultPrevented ||
+          !e.altKey ||
+          !e.shiftKey ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.code !== "KeyR" ||
+          (e.target as Element)?.closest?.('input,textarea,[contenteditable],[role="textbox"]')
+        )
+          return;
+        e.preventDefault();
+        open();
+      },
+      { signal },
+    );
   let frame = 0;
   const tracked = new Set<HTMLElement>();
   const inView = new Set<HTMLElement>();
@@ -144,23 +148,28 @@ function watch(signal: AbortSignal) {
     },
     { threshold: [0, 0.25, 0.5, 0.75, 1] },
   );
+  // 仅失效变动推文的快照。时间栏和页面外更新不应重复解析整条信息流。
+  let cache = new WeakMap<HTMLElement, Tweet | null>();
   let dirty = true;
   function observe() {
+    const place = scope(route);
+    const needed = (record && route === "/home") || !!(place && rules?.[place]);
     for (const el of tracked)
-      if (!el.isConnected || route !== "/home" || !el.matches(posts)) {
+      if (!el.isConnected || !needed || !el.matches(posts)) {
         observerView.unobserve(el);
         tracked.delete(el);
+        cache.delete(el);
         inView.delete(el);
       }
-    if (route === "/home")
+    if (needed)
       for (const el of document.querySelectorAll<HTMLElement>(posts)) {
         if (!tracked.has(el)) {
           tracked.add(el);
-          observerView.observe(el);
+          if (record) observerView.observe(el);
         }
       }
   }
-  const active = new Map<string, string>();
+
   let route = location.pathname;
   function scan() {
     frame = 0;
@@ -170,12 +179,13 @@ function watch(signal: AbortSignal) {
       active.clear();
       dirty = true;
       route = location.pathname;
+      cache = new WeakMap();
     }
     const home = document.querySelector(
       'header nav a[href="/home"],[data-rail-overflow] nav a[href="/home"],nav[role="navigation"] a[href="/home"]',
     );
     const nav = home?.closest("nav");
-    if (nav) {
+    if (record && nav) {
       if (!nav.contains(link)) nav.append(link);
       if (label.hidden !== nav.clientWidth < 158) label.hidden = nav.clientWidth < 158;
     } else link.remove();
@@ -183,9 +193,18 @@ function watch(signal: AbortSignal) {
       dirty = false;
       observe();
     }
-    if (route !== "/home") return;
+
+    function get(el: HTMLElement) {
+      if (el.parentElement?.closest(posts) || el.closest('aside,[role="dialog"],[data-testid="sidebarColumn"]'))
+        return null;
+      if (!cache.has(el)) cache.set(el, extract(el));
+      return cache.get(el)!;
+    }
+    local?.update(tracked, get);
+    if (!record || route !== "/home") return;
     const visible = new Set<string>();
     for (const post of inView) {
+      if (local && !local.visible(post)) continue;
       if (
         post.parentElement?.closest(posts) ||
         post.closest('aside,[role="dialog"],[data-testid="sidebarColumn"]')
@@ -202,7 +221,7 @@ function watch(signal: AbortSignal) {
         !post.checkVisibility({ opacityProperty: true, visibilityProperty: true })
       )
         continue;
-      const item = extract(post);
+      const item = get(post);
       if (!item || visible.has(item.id)) continue;
       visible.add(item.id);
       const previous = active.get(item.id),
@@ -218,7 +237,14 @@ function watch(signal: AbortSignal) {
   function queue() {
     if (!frame && !signal.aborted && !document.hidden) frame = requestAnimationFrame(scan);
   }
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((changes) => {
+    for (const change of changes) {
+      const element = change.target instanceof Element ? change.target : change.target.parentElement;
+      const item = element?.closest<HTMLElement>(posts);
+      if (item) cache.delete(item);
+      // A rerender can replace a whole card in one change, or hide a list via its parent.
+      if (!item && change.type === "attributes") cache = new WeakMap();
+    }
     dirty = true;
     queue();
   });
@@ -234,6 +260,12 @@ function watch(signal: AbortSignal) {
       "aria-hidden",
       "data-fs-hidden-tweet",
       "data-fs-custom-fold",
+      "data-following",
+      "data-testid",
+      "data-promoted",
+      "data-ad-id",
+      "src",
+      "poster",
     ],
   });
   document.addEventListener("scrollend", queue, { capture: true, passive: true, signal });
@@ -250,31 +282,50 @@ function watch(signal: AbortSignal) {
       observerView.disconnect();
       cancelAnimationFrame(frame);
       link.remove();
-      active.clear();
     },
     { once: true },
   );
   queue();
 }
 
-export function rewind(signal: AbortSignal) {
+export function timelineTools(signal: AbortSignal) {
   if (chrome.extension.inIncognitoContext) return;
+  const active = new Map<string, string>();
+  const configKey = key("x");
   let current: AbortController | undefined;
-  let updated = false;
-  function sync(on: boolean) {
-    if (!on) {
-      current?.abort();
-      current = undefined;
-    } else if (!current && !signal.aborted) {
+  let rev = 0,
+    prior = "";
+  async function sync() {
+    const token = ++rev;
+    const data = await chrome.storage.local.get([configKey, ruleKey]);
+    if (token !== rev || signal.aborted) return;
+    const x = parseSite("x", data[configKey]);
+    const record = x.enabled && x.record;
+    let rules: Rules | undefined;
+    if (x.enabled && x.filter) {
+      try {
+        rules = parseRules(data[ruleKey]);
+      } catch {
+        console.warn("Air 未应用无效的本地过滤规则");
+      }
+    }
+    const next = JSON.stringify({ record, rules });
+    if (next === prior) return;
+    prior = next;
+    current?.abort();
+    if (!record) active.clear();
+    if (record || rules) {
       current = new AbortController();
-      watch(current.signal);
+      watch(current.signal, record, active, rules);
     }
   }
+  const refresh = () =>
+    void sync().catch(() => {
+      current?.abort();
+      prior = "";
+    });
   const changed = (changes: Record<string, chrome.storage.StorageChange>) => {
-    if (!changes[key("x")]) return;
-    updated = true;
-    const x = parseSite("x", changes[key("x")].newValue);
-    sync(x.enabled && x.record);
+    if (changes[configKey] || changes[ruleKey]) refresh();
   };
   chrome.storage.local.onChanged.addListener(changed);
   signal.addEventListener(
@@ -285,9 +336,5 @@ export function rewind(signal: AbortSignal) {
     },
     { once: true },
   );
-  void readSite("x")
-    .then((x) => {
-      if (!updated) sync(x.enabled && x.record);
-    })
-    .catch(() => {});
+  refresh();
 }

@@ -50,7 +50,9 @@ export async function enhancements(row:(title:string)=>HTMLDivElement,commit:Com
     if(id==="x"){
       const history=row("浏览历史");
       history.append(el("a",{className:"compact",text:"查看与管理",attrs:{href:"rewind.html",target:"_blank",rel:"noopener"}}));
-      group.append(history);
+      const rules=row("过滤规则");
+      rules.append(el("a",{className:"compact",text:"配置与试用",attrs:{href:"filters.html",target:"_blank",rel:"noopener"}}));
+      group.append(history,rules);
     }
     return group;
   }));

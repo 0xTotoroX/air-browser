@@ -38,8 +38,9 @@ export const catalog = {
       promoted:{label:"隐藏推广帖",initial:true},
       grok:{label:"隐藏 Grok 悬浮入口",initial:true},
       counts:{label:"隐藏回复、转发和点赞数",initial:false},
-      record:{label:"记录首页浏览历史",initial:false},
       views:{label:"隐藏浏览量",initial:false},
+      record:{label:"记录首页浏览历史",initial:false},
+      filter:{label:"本地智能过滤",initial:false},
     },
   },
 } satisfies Record<string,{name:string;hosts:string[];fields:Record<string,Field>}>;

@@ -1,0 +1,171 @@
+/*
+ * [INPUT] Air 明暗配色和开关样式
+ * [OUTPUT] 本地范围、规则编辑、试算与统计
+ * [ROLE] X 过滤设置页，窄窗单栏
+ */
+html {
+  scroll-padding-block-end: 90px;
+}
+main {
+  max-width: 1010px;
+  margin: 0 auto;
+  padding: clamp(24px, 6vh, 68px) clamp(18px, 4vw, 46px) 0;
+}
+header,
+.head,
+footer,
+.test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  gap: 20px;
+  margin-bottom: 32px;
+}
+h1,
+h2 {
+  margin: 0;
+}
+h1 {
+  font-size: 1.4rem;
+}
+h2 {
+  font-size: 1.1rem;
+}
+#state,
+#load,
+#reset {
+  margin-left: auto;
+}
+#state::after {
+  content: " ›";
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(30px, 6vw, 78px);
+}
+section {
+  min-width: 0;
+}
+section > div + h2 {
+  margin-top: 32px;
+}
+.line {
+  min-height: 52px;
+  justify-content: space-between;
+  padding: 9px 0;
+}
+.line strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+.line:has(input),
+summary,
+.test {
+  cursor: pointer;
+}
+.line:has(input) {
+  gap: 8px;
+}
+summary {
+  font-weight: 540;
+}
+summary + * {
+  margin-top: 14px;
+}
+details {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+p,
+.test,
+#report,
+#result,
+#stats {
+  color: var(--muted);
+  font-size: 14px;
+}
+p {
+  margin: 12px 0 18px;
+}
+textarea,
+input[type="text"] {
+  width: 100%;
+  background: var(--key);
+  color: inherit;
+  font: inherit;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  resize: vertical;
+  display: block;
+  cursor: text;
+  margin-bottom: 12px;
+}
+textarea {
+  max-height: 50vh;
+}
+.entry {
+  margin: 16px 0;
+  display: block;
+}
+.entry span {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 15px;
+}
+input[type="checkbox"] {
+  flex: none;
+}
+#stats div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+}
+.test {
+  margin-block: 8px;
+}
+footer {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 0 24px;
+  margin-top: 28px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+footer button {
+  padding: 8px 15px;
+}
+#apply {
+  background: var(--on);
+  color: var(--on-ink);
+}
+#apply:enabled:hover {
+  filter: brightness(1.09);
+}
+#reset,
+#apply {
+  flex-shrink: 0;
+}
+@media (max-width: 720px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  header {
+    gap: 12px;
+  }
+  h1 {
+    font-size: 1.15rem;
+  }
+  #state {
+    padding-left: 0;
+  }
+  footer {
+    padding: 12px 0;
+  }
+}

@@ -19,7 +19,8 @@
 | `src/browser/ui/iris.mjs` | 仅浏览器 Air 使用的鸢尾紫色板，Obsidian 不依赖这个文件 |
 | [浏览器工具](README.md#网页工具) · `src/browser/core/` | settings.ts 管理逐项配置和写入锁，shortcuts.ts 处理键码与输入保护，sites.ts 管理授权。dispatch.ts 只操作已核对的标签和文档，page.ts 在隔离环境控制每个功能的挂载、取消和清理 |
 | [网站增强](README.md#网站增强) · [配置](src/browser/enhancements/config.ts)、[后台](src/browser/enhancements/background.ts)、[设置页](src/browser/options/enhancements.ts) | 每站独立保存和申请权限。后台只接受设置页的单项写入，管理登记、补装和撤销。入口随 [浏览器清单](browser-package.mjs) 打包 |
-| [X 回看](README.md#x-浏览历史) · [捕获](src/browser/xtools/capture.ts) · [后台](src/browser/xtools/background.ts) | 首页可见推文经来源和开关校验后写入。内容脚本只提交单条记录或打开扩展页，禁止返回用户历史 |
+| [X 本地过滤](README.md#x-本地智能过滤) · [规则](src/browser/xtools/rules.ts) · [应用](src/browser/xtools/filter.ts) · [设置](src/browser/xtools/preferences.ts) | 个人规则和可见特征匹配，折叠先于回看。filters.html 和 filters.css 承载试算与个人设置导入。用 [离线规则](browser-filter.test.ts) 和 [隔离宿主](tests/browser/filter.chromium.mjs) 验证 |
+| [X 回看](README.md#x-浏览历史) · [捕获](src/browser/xtools/capture.ts) · [后台](src/browser/xtools/background.ts) | 首页可见推文经来源和开关校验后写入。内容脚本只提交单条记录、分类数字或打开扩展页，禁止返回用户历史 |
 | [回看数据](src/browser/xtools/model.ts) · [存储](src/browser/xtools/store.ts) · [页面](src/browser/xtools/view.ts) | 时间、媒体和去重，IndexedDB 事务，rewind.html 与 rewind.css 的检索和管理。合成回归见 [规则](browser-rewind.test.ts) 和 [宿主](tests/browser/rewind.chromium.mjs) |
 | [站内样式](src/browser/enhancements/page.ts) · [IT之家](src/browser/enhancements/ithome.ts)、[YouTube](src/browser/enhancements/youtube.ts)、[X](src/browser/enhancements/x.ts) | 独立顶层脚本按路径和选项生成本地样式。页面切换和停用只撤回自己的效果。验证见 [规则测试](browser-enhancements.test.ts) 与 [隔离验收](tests/browser/enhancements.chromium.mjs) |
 | [网络与隐私](README.md#网络与隐私) · `src/browser/privacy/`、`options/network.ts` | rules.ts 解析站点，timezone.ts 按权限维护独立登记，clock.ts 由 build.mjs 按 zones.json 生成静态时区脚本，watch.ts 在规则变化时释放当前页。webrtc.ts 单独申请隐私权限、核对控制权和实际策略，关闭只撤销自身设置。测试见 `browser-privacy.test.ts`、`tests/browser/privacy.chromium.mjs` |
