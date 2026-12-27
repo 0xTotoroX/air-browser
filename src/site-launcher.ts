@@ -1,7 +1,6 @@
-// [INPUT]: 初始清单、本机收藏、可选标签页及窗口间的存储变化。
-// [OUTPUT]: 首页浏览、搜索、编辑和同窗口复用，按当前清单核对写入。
-// [POS]: 浏览器新标签页的视图协调。
-// [PROTOCOL]: 变更时检查 air/AGENTS.md。
+// [INPUT] 初始清单、本机收藏、可选标签页及窗口间的存储变化
+// [OUTPUT] 首页浏览、搜索、编辑和同窗口复用，按当前清单核对写入
+// [ROLE] 浏览器新标签页的视图协调
 import type { BookmarkBundle } from "./types";
 import { el } from "./utils";
 import { GROUP_ORDER } from "./browser-migration";

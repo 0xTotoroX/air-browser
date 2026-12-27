@@ -1,7 +1,7 @@
-// [INPUT] 当前网页可见的图片、指针停留和可选的 Alt 辅助键。
-// [OUTPUT] 不拦截鼠标的临时大图，离开、滚动、页面失焦或停用即移除。
-// [POS] 浏览器图片预览。只用网页声明的图片，绝不遍历链接或上传。
-// [PROTOCOL] 变更时复查快速换图、延迟加载、缩略图及原始链接点击。
+// [INPUT] 当前网页可见的图片、指针停留和可选的 Alt 辅助键
+// [OUTPUT] 不拦截鼠标的临时大图，离开、滚动、页面失焦或停用即移除
+// [ROLE] 浏览器图片预览。只用网页声明的图片，绝不遍历链接或上传
+// [PROTOCOL] 变更时复查快速换图、延迟加载、缩略图及原始链接点击
 export function sourceFor(image: HTMLImageElement): string {
   const current = image.currentSrc || image.src;
   if (!current) return "";

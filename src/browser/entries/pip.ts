@@ -1,7 +1,7 @@
-// [INPUT] 用户发起的画中画切换。
-// [OUTPUT] 只跟踪由本扩展启动的画中画。
-// [POS] 与调速分离的按需入口。
-// [PROTOCOL] 受限页面交回真实错误。
+// [INPUT] 用户发起的画中画切换
+// [OUTPUT] 只跟踪由本扩展启动的画中画
+// [ROLE] 与调速分离的按需入口
+// [PROTOCOL] 受限页面交回真实错误
 import { markPicture, page } from "../core/page";
 import { togglePiP } from "../features/pip";
 import { read } from "../core/settings";

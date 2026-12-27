@@ -1,7 +1,7 @@
-// INPUT: 两个独立打包的浏览器模块、本机 Chromium 和合成网页。
-// OUTPUT: 隔离环境中的提取、主题、订阅、焦点、跳转与取消断言。
-// POS: 浏览器阅读和大纲的离线集成用例，运行 bun test air/browser-reading.test.ts。
-// PROTOCOL: 使用一次性浏览器资料目录、回环调试连接和回环服务，退出后清理。
+// [INPUT] 两个独立打包的浏览器模块、本机 Chromium 和合成网页
+// [OUTPUT] 隔离环境中的提取、主题、订阅、焦点、跳转与取消断言
+// [ROLE] 浏览器阅读和大纲的离线集成用例，运行 bun test air/browser-reading.test.ts
+// [PROTOCOL] 使用一次性浏览器资料目录、回环调试连接和回环服务，退出后清理
 
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { spawn, type ChildProcess } from "node:child_process"

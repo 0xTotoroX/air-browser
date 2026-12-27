@@ -1,7 +1,7 @@
-// [INPUT] 新标签页搜索发起的当前会话查询和用户选择。
-// [OUTPUT] 可见网页快照、明确切回、临时任务标记及收藏复用。
-// [POS] 只在扩展页运行。不创建浏览器分组，不关闭已有网页。
-// [PROTOCOL] 交互前复查标签、窗口、网址和权限。标题及网址不写存储。
+// [INPUT] 新标签页搜索发起的当前会话查询和用户选择
+// [OUTPUT] 可见网页快照、明确切回、临时任务标记及收藏复用
+// [ROLE] 只在扩展页运行。不创建浏览器分组，不关闭已有网页
+// [PROTOCOL] 交互前复查标签、窗口、网址和权限。标题及网址不写存储
 import { samePage, type Page } from "./model";
 import { preferences, tabKey, taskPrefix } from "./preferences";
 

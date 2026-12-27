@@ -1,7 +1,7 @@
-// [INPUT] 浏览器配色、网页可用尺寸和按钮真实状态。
-// [OUTPUT] 无外层底色的圆角工具面板，样式仅作用于面板自己的 Shadow DOM。
-// [POS] 与网页、首页和设置页的页面级样式分开。
-// [PROTOCOL] 用像素指定字号，避免宿主的根字号和网页样式改变布局。
+// [INPUT] 浏览器配色、网页可用尺寸和按钮真实状态
+// [OUTPUT] 无外层底色的圆角工具面板，样式仅作用于面板自己的 Shadow DOM
+// [ROLE] 与网页、首页和设置页的页面级样式分开
+// [PROTOCOL] 用像素指定字号，避免宿主的根字号和网页样式改变布局
 import { palette, switchStyle } from "../ui/theme.mjs";
 
 export const panelStyle = `

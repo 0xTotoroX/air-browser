@@ -1,7 +1,7 @@
-// [INPUT] 获准页面的物理按键、已保存的独立调速键位。
-// [OUTPUT] 跨视频沿用主动选定的速度。按键调速一次，无目标时交给授权子帧。
-// [POS] 不依赖弹窗或 Volair，未启用自动快捷键时不加载。
-// [PROTOCOL] 保留原有长按判定，不增加连发和网页状态浮层。
+// [INPUT] 获准页面的物理按键、已保存的独立调速键位
+// [OUTPUT] 跨视频沿用主动选定的速度。按键调速一次，无目标时交给授权子帧
+// [ROLE] 不依赖弹窗或 Volair，未启用自动快捷键时不加载
+// [PROTOCOL] 保留原有长按判定，不增加连发和网页状态浮层
 import { automaticKeys, hostAvailable, page, runOnLoad } from "../core/page";
 import { speedCommand } from "../core/shortcuts";
 import { chooseSpeed, followSpeed } from "../features/speed/memory";

@@ -1,7 +1,7 @@
-// [INPUT] 选项页的明确操作、可选权限和本机配置。
-// [OUTPUT] 搜索、同站分组和休眠的有效开关。缺权限即停用。
-// [POS] 首页、选项页和后台共享。不扩大网页授权。
-// [PROTOCOL] 先取得权限，再保存并核对；不使用浏览历史。
+// [INPUT] 选项页的明确操作、可选权限和本机配置
+// [OUTPUT] 搜索、同站分组和休眠的有效开关。缺权限即停用
+// [ROLE] 首页、选项页和后台共享。不扩大网页授权
+// [PROTOCOL] 先取得权限，再保存并核对；不使用浏览历史
 export const tabKey = "air.tabs.v1";
 export const taskPrefix = "air.task.";
 export const cursorKey = "air.tabs.cursor";

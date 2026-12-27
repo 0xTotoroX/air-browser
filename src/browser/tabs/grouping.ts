@@ -1,7 +1,7 @@
-// [INPUT] 选项页明确启用、普通标签导航、移出分组和浏览器恢复事件。
-// [OUTPUT] 按站点复用或创建浏览器原生组，保留选中页及已有分组。
-// [POS] 事件后台唯一的原生分组写入点，不安装网页脚本。
-// [PROTOCOL] 先在本机登记防重标记，再创建。专用版核对保存列表，纯扩展保留原防重规则。
+// [INPUT] 选项页明确启用、普通标签导航、移出分组和浏览器恢复事件
+// [OUTPUT] 按站点复用或创建浏览器原生组，保留选中页及已有分组
+// [ROLE] 事件后台唯一的原生分组写入点，不安装网页脚本
+// [PROTOCOL] 先在本机登记防重标记，再创建。专用版核对保存列表，纯扩展保留原防重规则
 import { preferences, tabKey, taskPrefix } from "./preferences";
 import { candidates, normalize, siteOf, type Candidate } from "./site-groups";
 import { retryAlarm, savedGroups, verifierEnabled } from "./saved-groups";

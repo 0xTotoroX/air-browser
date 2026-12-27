@@ -1,7 +1,7 @@
-// [INPUT] 用户主动触发的工具栏动作、当前文档、独立工具设置和播放器回读。
-// [OUTPUT] 在页面顶层切换一个圆角面板，只有可信按键和点击能发出操作。
-// [POS] 普通网页按需注入，Air 自己的页面只在收到本标签的激活消息时显示。
-// [PROTOCOL] 关闭后解除所有监听。面板外的点击交还网页，旧面板的结果不能更新新面板。
+// [INPUT] 用户主动触发的工具栏动作、当前文档、独立工具设置和播放器回读
+// [OUTPUT] 在页面顶层切换一个圆角面板，只有可信按键和点击能发出操作
+// [ROLE] 普通网页按需注入，Air 自己的页面只在收到本标签的激活消息时显示
+// [PROTOCOL] 关闭后解除所有监听。面板外的点击交还网页，旧面板的结果不能更新新面板
 import { features, names, pageColors, themes, storageKey, parse, read, readAll, type FeatureID, type Settings } from "../core/settings";
 import { hostAvailable, page, togglePanel } from "../core/page";
 import { speedCommand, speedPresets, type SpeedCommand } from "../core/shortcuts";

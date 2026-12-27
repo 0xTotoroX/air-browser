@@ -1,7 +1,7 @@
-// [INPUT] 各窗口内的网页、浏览器组名、用户本次会话的任务名。
-// [OUTPUT] 临时分组及完整网址相同的候选。只返回视图数据。
-// [POS] 标签管理纯规则。不调用浏览器，不读取正文或收藏。
-// [PROTOCOL] 用户归属优先。域名和时间都不能单独决定任务。
+// [INPUT] 各窗口内的网页、浏览器组名、用户本次会话的任务名
+// [OUTPUT] 临时分组及完整网址相同的候选。只返回视图数据
+// [ROLE] 标签管理纯规则。不调用浏览器，不读取正文或收藏
+// [PROTOCOL] 用户归属优先。域名和时间都不能单独决定任务
 export type Page = {
   id:number; index:number; windowId:number; groupId:number; url:string; title:string;
   openerTabId?:number; lastAccessed:number; discarded:boolean; pinned:boolean;

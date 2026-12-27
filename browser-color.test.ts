@@ -1,7 +1,7 @@
-// [INPUT] 合成页面状态、授权范围、浏览器命令和受控的存储替身。
-// [OUTPUT] 默认原始、全站记忆、快捷键循环和阅读主题独立性。
-// [POS] 纯规则与命令层。真实页面与媒体颜色见 tests/browser/color.chromium.mjs。
-// [PROTOCOL] 不在真实浏览器调用权限或键盘事件。
+// [INPUT] 合成页面状态、授权范围、浏览器命令和受控的存储替身
+// [OUTPUT] 默认原始、全站记忆、快捷键循环和阅读主题独立性
+// [ROLE] 纯规则与命令层。真实页面与媒体颜色见 tests/browser/color.chromium.mjs
+// [PROTOCOL] 不在真实浏览器调用权限或键盘事件
 import {test,expect} from "bun:test";
 import {allSites,parse,storageKey,type PageColor} from "./src/browser/core/settings";
 import {selectColor,type Snapshot} from "./src/browser/core/dispatch";

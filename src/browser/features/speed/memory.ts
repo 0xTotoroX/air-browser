@@ -1,7 +1,7 @@
-// [INPUT] Air 按钮或授权快捷键选定的倍速、视频生命周期和本机存储。
-// [OUTPUT] 所有获准网页共用一个倍速。只记实际接受的主动选择。
-// [POS] 独立于模块开关、站点和键位，不因一次调速重注册全站脚本。
-// [PROTOCOL] 没有记录时保留播放器默认值。自动恢复不写回，换源后的延迟重置只补一次。
+// [INPUT] Air 按钮或授权快捷键选定的倍速、视频生命周期和本机存储
+// [OUTPUT] 所有获准网页共用一个倍速。只记实际接受的主动选择
+// [ROLE] 独立于模块开关、站点和键位，不因一次调速重注册全站脚本
+// [PROTOCOL] 没有记录时保留播放器默认值。自动恢复不写回，换源后的延迟重置只补一次
 import { changeSpeed, validRate, type SpeedAction } from "./index";
 
 export const rateKey = "air.speed.rate.v1";

@@ -1,7 +1,7 @@
-// [INPUT] 浏览器计算的 CSS 颜色。
-// [OUTPUT] 可复用的本地颜色解析、亮度与深色调色规则。
-// [POS] 页面取样与视口中的颜色匹配共用。广色域只处理单个 CSS 色值。
-// [PROTOCOL] 缓存有上限，不读取网页图片或向外发送数据。
+// [INPUT] 浏览器计算的 CSS 颜色
+// [OUTPUT] 可复用的本地颜色解析、亮度与深色调色规则
+// [ROLE] 页面取样与视口中的颜色匹配共用。广色域只处理单个 CSS 色值
+// [PROTOCOL] 缓存有上限，不读取网页图片或向外发送数据
 export type RGBA = readonly [number,number,number,number];
 const clear:RGBA=[0,0,0,0];
 const empty="rgba(0, 0, 0, 0)";

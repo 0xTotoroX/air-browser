@@ -1,7 +1,6 @@
-// [INPUT] Air 源码、静态素材、公开默认站点与 Bun。
-// [OUTPUT] 可独立安装的 Chromium 或 Obsidian 插件。
-// [POS] 只构建指定宿主，普通构建不写用户目录。
-// [PROTOCOL] 变更时检查 air/AGENTS.md。
+// [INPUT] Air 源码、静态素材、公开默认站点与 Bun
+// [OUTPUT] 可独立安装的 Chromium 或 Obsidian 插件
+// [ROLE] 只构建指定宿主，普通构建不写用户目录
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

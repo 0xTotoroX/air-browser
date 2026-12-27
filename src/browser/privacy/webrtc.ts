@@ -1,7 +1,7 @@
-// [INPUT] 独立开关、四种 Chromium 策略、浏览器实际控制权。
-// [OUTPUT] 只在用户启用时申请隐私权限，写后读取有效值，停用只清除本扩展的设置。
-// [POS] 选项页的 WebRTC 控制，不监听网页流量。
-// [PROTOCOL] 不改其他扩展，不在后台抢回控制权，不用本地意图冒充生效。
+// [INPUT] 独立开关、四种 Chromium 策略、浏览器实际控制权
+// [OUTPUT] 只在用户启用时申请隐私权限，写后读取有效值，停用只清除本扩展的设置
+// [ROLE] 选项页的 WebRTC 控制，不监听网页流量
+// [PROTOCOL] 不改其他扩展，不在后台抢回控制权，不用本地意图冒充生效
 export const policies = {
   default:"性能优先",
   default_public_and_private_interfaces:"默认网络",

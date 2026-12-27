@@ -1,7 +1,7 @@
-// [INPUT] 与网页工具共用的隔离浏览器、模拟网页、临时扩展权限。
-// [OUTPUT] 配色选择、实际像素、阅读和原网页的独立恢复、跨标签与关闭回归。
-// [POS] 通过 tools.chromium.mjs --color 运行，检查真实点击和屏幕绘制。
-// [PROTOCOL] 只对合成页面采样。禁用整个扩展仅在独立的临时资料中进行。
+// [INPUT] 与网页工具共用的隔离浏览器、模拟网页、临时扩展权限
+// [OUTPUT] 配色选择、实际像素、阅读和原网页的独立恢复、跨标签与关闭回归
+// [ROLE] 通过 tools.chromium.mjs --color 运行，检查真实点击和屏幕绘制
+// [PROTOCOL] 只对合成页面采样。禁用整个扩展仅在独立的临时资料中进行
 import assert from "node:assert/strict";
 
 async function pixels(page, points) {

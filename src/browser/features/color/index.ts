@@ -1,7 +1,7 @@
-// [INPUT] 目标明暗、当前视口的背景和宿主发布的阅读区域。
-// [OUTPUT] 明暗不符时按方向应用配色，阅读、原始、停用时释放样式。
-// [POS] 普通网页顶层配色。深色只调整明暗，浅色使用带媒体补偿的滤镜。
-// [PROTOCOL] 样式只归本实例所有。阅读模式和浏览器顶层面板保持自身配色。
+// [INPUT] 目标明暗、当前视口的背景和宿主发布的阅读区域
+// [OUTPUT] 明暗不符时按方向应用配色，阅读、原始、停用时释放样式
+// [ROLE] 普通网页顶层配色。深色只调整明暗，浅色使用带媒体补偿的滤镜
+// [PROTOCOL] 样式只归本实例所有。阅读模式和浏览器顶层面板保持自身配色
 import {createParser,luminance,type RGBA} from "./tones";
 import {darkPage} from "./dark";
 import {observeReadingRegion} from "../../shared/reading";

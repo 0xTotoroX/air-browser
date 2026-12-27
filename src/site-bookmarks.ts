@@ -1,7 +1,6 @@
-// [INPUT]: 安装目录的初始清单、旧分组顺序及本机编辑过的收藏。
-// [OUTPUT]: 按显示顺序读取收藏，在同源锁内核对并保存修改。
-// [POS]: 浏览器收藏的持久化边界。首次编辑后清单和顺序一起保存。
-// [PROTOCOL]: 变更时检查 air/AGENTS.md。
+// [INPUT] 安装目录的初始清单、旧分组顺序及本机编辑过的收藏
+// [OUTPUT] 按显示顺序读取收藏，在同源锁内核对并保存修改
+// [ROLE] 浏览器收藏的持久化边界。首次编辑后清单和顺序一起保存
 import defaults from "./default-bookmarks.json";
 import { GROUP_ORDER } from "./browser-migration";
 import { groupKeys } from "./group-order";

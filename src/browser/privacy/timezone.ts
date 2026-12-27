@@ -1,7 +1,7 @@
-// [INPUT] 目录内的时区、本机规则、浏览器实际网站授权。
-// [OUTPUT] 按时区合并互不重叠的页面脚本，在首段网页代码之前运行。
-// [POS] 后台与设置页共用。只管理 air-zone- 前缀，不改变媒体和休眠权限。
-// [PROTOCOL] 写入串行，失去全站权限时缩小范围，失败撤回本次登记。
+// [INPUT] 目录内的时区、本机规则、浏览器实际网站授权
+// [OUTPUT] 按时区合并互不重叠的页面脚本，在首段网页代码之前运行
+// [ROLE] 后台与设置页共用。只管理 air-zone- 前缀，不改变媒体和休眠权限
+// [PROTOCOL] 写入串行，失去全站权限时缩小范围，失败撤回本次登记
 import zones from "./zones.json";
 import {allSites} from "../core/settings";
 import {origin, zoneKey, type Zones} from "./rules";

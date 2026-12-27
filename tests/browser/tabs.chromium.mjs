@@ -1,7 +1,7 @@
-// [INPUT] 浏览器 Air 构建产物、测试 Chromium 与离线网页。
-// [OUTPUT] 检查搜索、任务、重复项、激活、休眠开关和停用回退。
-// [POS] 使用临时副本预授标签读取和测试域名，定时器仍由真实开关申请。
-// [PROTOCOL] 仅测试夹具可建组、移动或删除合成标签。
+// [INPUT] 浏览器 Air 构建产物、测试 Chromium 与离线网页
+// [OUTPUT] 检查搜索、任务、重复项、激活、休眠开关和停用回退
+// [ROLE] 使用临时副本预授标签读取和测试域名，定时器仍由真实开关申请
+// [PROTOCOL] 仅测试夹具可建组、移动或删除合成标签
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";

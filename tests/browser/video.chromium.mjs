@@ -1,7 +1,7 @@
-// [INPUT] 本机已有的 Playwright Chromium、FFmpeg 生成的虚构片段及内存测试页面。
-// [OUTPUT] 视频重选、原生媒体状态及跨源用户手势的 Chromium 端到端证据。
-// [POS] Agent B 可选的离线浏览器验收入口。
-// [PROTOCOL] AIR_VIDEO_PLAYWRIGHT 指向本机模块，AIR_VIDEO_CHROMIUM 可指定已有引擎。拦截全部页面请求。
+// [INPUT] 本机已有的 Playwright Chromium、FFmpeg 生成的虚构片段及内存测试页面
+// [OUTPUT] 视频重选、原生媒体状态及跨源用户手势的 Chromium 端到端证据
+// [ROLE] Agent B 可选的离线浏览器验收入口
+// [PROTOCOL] AIR_VIDEO_PLAYWRIGHT 指向本机模块，AIR_VIDEO_CHROMIUM 可指定已有引擎。拦截全部页面请求
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

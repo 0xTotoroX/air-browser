@@ -1,7 +1,7 @@
-// [INPUT] 普通窗口里的标签、可见原生组、临时任务和用户移出标记。
-// [OUTPUT] 同窗同站候选与可复用的原生组。没有副作用。
-// [POS] 原生标签栏规则。与首页的跨站任务推断相互独立。
-// [PROTOCOL] 仅登记过且原站占多数的混合组可以追加，不挪用跨窗、共享或重名分组，不接管已归类网页。
+// [INPUT] 普通窗口里的标签、可见原生组、临时任务和用户移出标记
+// [OUTPUT] 同窗同站候选与可复用的原生组。没有副作用
+// [ROLE] 原生标签栏规则。与首页的跨站任务推断相互独立
+// [PROTOCOL] 仅登记过且原站占多数的混合组可以追加，不挪用跨窗、共享或重名分组，不接管已归类网页
 type Tab = chrome.tabs.Tab;
 type Group = chrome.tabGroups.TabGroup;
 export type Candidate = {site:string; windowId:number; tabs:Tab[]; title:string; target?:number};

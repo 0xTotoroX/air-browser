@@ -1,7 +1,7 @@
-// [INPUT] 用户授予的网站范围、独立功能偏好、工具栏请求及浏览器快捷键。
-// [OUTPUT] 对已授权网站注册轻量监听，协调跨帧调速，同步全站配色，按标签显示播放器实际倍速。
-// [POS] Manifest V3 事件入口。网页状态留在各自文档，后台可以随时休眠。
-// [PROTOCOL] 标签管理需单独启用，不查询历史，不向未授权的网站发送工具脚本。
+// [INPUT] 用户授予的网站范围、独立功能偏好、工具栏请求及浏览器快捷键
+// [OUTPUT] 对已授权网站注册轻量监听，协调跨帧调速，同步全站配色，按标签显示播放器实际倍速
+// [ROLE] Manifest V3 事件入口。网页状态留在各自文档，后台可以随时休眠
+// [PROTOCOL] 标签管理需单独启用，不查询历史，不向未授权的网站发送工具脚本
 import { syncZones } from "./privacy/timezone";
 import { registerTabs } from "./tabs/background";
 import { automatic, features, read, storageKey, type AutoID } from "./core/settings";

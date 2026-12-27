@@ -1,7 +1,7 @@
-// [INPUT] 模拟网站授权、时区清单和浏览器隐私设置。
-// [OUTPUT] 范围隔离、撤回、权限拒绝、其他扩展抢占与重试回归。
-// [POS] 无网页的单元测试，真实页面见 tests/browser/privacy.chromium.mjs。
-// [PROTOCOL] 不接触日常配置和真实浏览器设置。
+// [INPUT] 模拟网站授权、时区清单和浏览器隐私设置
+// [OUTPUT] 范围隔离、撤回、权限拒绝、其他扩展抢占与重试回归
+// [ROLE] 无网页的单元测试，真实页面见 tests/browser/privacy.chromium.mjs
+// [PROTOCOL] 不接触日常配置和真实浏览器设置
 import {test,expect} from "bun:test";
 import {origin,choice,zoneKey} from "./src/browser/privacy/rules";
 import {parseZones,scripts,syncZones,zones} from "./src/browser/privacy/timezone";

@@ -1,7 +1,7 @@
-// [INPUT] 本机功能开关、当前站点与浏览器许可。
-// [OUTPUT] 独立的同站分组和休眠设置、排版预览、快捷键录入与授权管理。
-// [POS] 扩展选项页。与首页收藏和用户真实网页分别运行。
-// [PROTOCOL] 切换页面或操作过快时，迟到的结果不能覆盖当前值。
+// [INPUT] 本机功能开关、当前站点与浏览器许可
+// [OUTPUT] 独立的同站分组和休眠设置、排版预览、快捷键录入与授权管理
+// [ROLE] 扩展选项页。与首页收藏和用户真实网页分别运行
+// [PROTOCOL] 切换页面或操作过快时，迟到的结果不能覆盖当前值
 import {
   allSites, applies, automatic, features, fonts, fontLabels, names, readAll, readerDefaults,
   sitePattern, themes, update, type FeatureID, type Settings,

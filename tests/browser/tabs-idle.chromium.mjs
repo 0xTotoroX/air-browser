@@ -1,7 +1,7 @@
-// [INPUT] 已构建的 Air、测试版 Chromium、临时配置和本机离线网页。
-// [OUTPUT] 用真实的半小时检查休眠、跳过、标签位置和恢复。约需 30 至 36 分钟。
-// [POS] 独立验收。测试配置中预授权，不附加会把后台页强制获焦的调试器。
-// [PROTOCOL] 仅在临时副本添加测试入口，不修改运行代码、判断条件或系统时间。
+// [INPUT] 已构建的 Air、测试版 Chromium、临时配置和本机离线网页
+// [OUTPUT] 用真实的半小时检查休眠、跳过、标签位置和恢复。约需 30 至 36 分钟
+// [ROLE] 独立验收。测试配置中预授权，不附加会把后台页强制获焦的调试器
+// [PROTOCOL] 仅在临时副本添加测试入口，不修改运行代码、判断条件或系统时间
 import {spawn} from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

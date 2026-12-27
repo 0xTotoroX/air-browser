@@ -1,7 +1,7 @@
-// [INPUT] 每个待新建组的候选名、主机名和旧组名摘要。
-// [OUTPUT] 按项返回保存列表是否命中。不能核实则整批暂停。
-// [POS] 仅专用安装声明原生通信权限，普通扩展不调用本机工具。
-// [PROTOCOL] 不向本机工具转发网页请求、明文标题或网址。配置标识只保存在本机。
+// [INPUT] 每个待新建组的候选名、主机名和旧组名摘要
+// [OUTPUT] 按项返回保存列表是否命中。不能核实则整批暂停
+// [ROLE] 仅专用安装声明原生通信权限，普通扩展不调用本机工具
+// [PROTOCOL] 不向本机工具转发网页请求、明文标题或网址。配置标识只保存在本机
 const host = "org.volair.air.saved_groups";
 const profileKey = "air.savedCheck.profile";
 export const healthKey = "air.savedCheck.health";

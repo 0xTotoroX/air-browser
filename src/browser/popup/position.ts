@@ -1,7 +1,7 @@
-// [INPUT] 窗口越过显示器可用区域的距离、页面缩放和可视区域。
-// [OUTPUT] 面板距右上边缘的留白及可用宽高，单位为 CSS 像素。
-// [POS] 仅在面板打开时计算，不移动浏览器窗口，不持久化屏幕信息。
-// [PROTOCOL] 先求屏幕与可视区域的交集，再确定圆角面板边界。
+// [INPUT] 窗口越过显示器可用区域的距离、页面缩放和可视区域
+// [OUTPUT] 面板距右上边缘的留白及可用宽高，单位为 CSS 像素
+// [ROLE] 仅在面板打开时计算，不移动浏览器窗口，不持久化屏幕信息
+// [PROTOCOL] 先求屏幕与可视区域的交集，再确定圆角面板边界
 export type Viewport = {
   width:number; height:number; left:number; top:number;
   viewWidth:number; viewHeight:number;

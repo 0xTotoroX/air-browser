@@ -1,7 +1,7 @@
-// [INPUT] 可选的 30 分钟休眠、浏览器标签状态及已获许可的只读页面。
-// [OUTPUT] 有界检查并请求浏览器释放闲置内容。保留标签和导航记录。
-// [POS] 仅由事件后台调用。没有逐页常驻监听。
-// [PROTOCOL] 信息不全、授权不足、导航或页面有交互风险时一律跳过。
+// [INPUT] 可选的 30 分钟休眠、浏览器标签状态及已获许可的只读页面
+// [OUTPUT] 有界检查并请求浏览器释放闲置内容。保留标签和导航记录
+// [ROLE] 仅由事件后台调用。没有逐页常驻监听
+// [PROTOCOL] 信息不全、授权不足、导航或页面有交互风险时一律跳过
 import { sitePattern } from "../core/settings";
 import { cursorKey, preferences, taskPrefix } from "./preferences";
 

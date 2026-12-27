@@ -1,7 +1,7 @@
-// [INPUT] 内存快照里的 saved_tab_group-dt- 记录。
-// [OUTPUT] 仅向调用方提供组名，不解析成员的网址和标题。
-// [POS] Chromium SavedTabGroupData → SavedTabGroupSpecifics → SavedTabGroup。
-// [PROTOCOL] 只接受已核实的版本、实体和字段类型。未知格式不能视作空列表。
+// [INPUT] 内存快照里的 saved_tab_group-dt- 记录
+// [OUTPUT] 仅向调用方提供组名，不解析成员的网址和标题
+// [ROLE] Chromium SavedTabGroupData → SavedTabGroupSpecifics → SavedTabGroup
+// [PROTOCOL] 只接受已核实的版本、实体和字段类型。未知格式不能视作空列表
 #pragma once
 #include "snapshot.hpp"
 #include <optional>

@@ -1,7 +1,7 @@
-// [INPUT] 已构建的浏览器 Air、测试 Chromium、合成文章、图片与离线视频。
-// [OUTPUT] Manifest V3 弹窗、设置、后台和网页脚本联合验收。
-// [POS] 本机测试用独立资料目录，仅给临时副本授予虚构域名的访问权。
-// [PROTOCOL] 不在用户浏览器中运行。测试页面没有外部流量，退出即关闭测试实例。
+// [INPUT] 已构建的浏览器 Air、测试 Chromium、合成文章、图片与离线视频
+// [OUTPUT] Manifest V3 弹窗、设置、后台和网页脚本联合验收
+// [ROLE] 本机测试用独立资料目录，仅给临时副本授予虚构域名的访问权
+// [PROTOCOL] 不在用户浏览器中运行。测试页面没有外部流量，退出即关闭测试实例
 import assert from "node:assert/strict";
 import {testColors} from "./color.chromium.mjs";
 const colorTest=process.argv.includes("--color");

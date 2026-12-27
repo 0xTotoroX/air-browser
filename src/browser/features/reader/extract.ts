@@ -1,7 +1,7 @@
-// INPUT: 当前页面可见的 DOM。
-// OUTPUT: 提取后的标题及脱离原 DOM 的安全正文副本。
-// POS: 阅读模式独有的内容判定和节点重建。
-// PROTOCOL: 只创建明确支持的节点，图片只复制原页已经载入的像素，不写入网络地址。
+// [INPUT] 当前页面可见的 DOM
+// [OUTPUT] 提取后的标题及脱离原 DOM 的安全正文副本
+// [ROLE] 阅读模式独有的内容判定和节点重建
+// [PROTOCOL] 只创建明确支持的节点，图片只复制原页已经载入的像素，不写入网络地址
 
 import { headingLevel, headingSelector, peripheralContent, visible } from "../../shared/reading"
 

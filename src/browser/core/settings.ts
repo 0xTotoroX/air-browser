@@ -1,7 +1,7 @@
-// [INPUT] 随构建选择的功能、本机浏览器扩展存储和用户的显式操作。
-// [OUTPUT] 逐功能校验及写入，未开启的自动功能不注册网站脚本。
-// [POS] 弹窗、设置、后台与网页共用，不读写首页收藏。
-// [PROTOCOL] 变更字段时检查缺省值、跨窗口和升级测试。
+// [INPUT] 随构建选择的功能、本机浏览器扩展存储和用户的显式操作
+// [OUTPUT] 逐功能校验及写入，未开启的自动功能不注册网站脚本
+// [ROLE] 弹窗、设置、后台与网页共用，不读写首页收藏
+// [PROTOCOL] 变更字段时检查缺省值、跨窗口和升级测试
 import { speedKeys, validKeys } from "./shortcuts";
 
 declare const AIR_INCLUDED: string[];

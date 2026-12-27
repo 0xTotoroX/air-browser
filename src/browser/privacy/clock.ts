@@ -1,7 +1,7 @@
-// [INPUT] 构建时写入的单个 IANA 时区。只在登记的网站页面环境中运行。
-// [OUTPUT] 同一瞬间的本地日历、时区偏移和默认格式，保留 UTC 及显式时区。
-// [POS] 独立页面入口。无扩展 API、网络访问或站点清单。
-// [PROTOCOL] 关闭时只撤销仍属于本次安装的修改。切换后刷新重建已缓存的格式器。
+// [INPUT] 构建时写入的单个 IANA 时区。只在登记的网站页面环境中运行
+// [OUTPUT] 同一瞬间的本地日历、时区偏移和默认格式，保留 UTC 及显式时区
+// [ROLE] 独立页面入口。无扩展 API、网络访问或站点清单
+// [PROTOCOL] 关闭时只撤销仍属于本次安装的修改。切换后刷新重建已缓存的格式器
 const zone = "__AIR_ZONE__";
 const Native = Date;
 const Formatter = Intl.DateTimeFormat;

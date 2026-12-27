@@ -1,7 +1,7 @@
-// [INPUT] 模块默认值、快捷键、辅助图像和临时扩展安装目录。
-// [OUTPUT] 权限、键位、独立打包及收藏保护回归。
-// [POS] 离线工具测试，不读取日常浏览器配置。
-// [PROTOCOL] 新增功能检查模块间依赖和升级路径。
+// [INPUT] 模块默认值、快捷键、辅助图像和临时扩展安装目录
+// [OUTPUT] 权限、键位、独立打包及收藏保护回归
+// [ROLE] 离线工具测试，不读取日常浏览器配置
+// [PROTOCOL] 新增功能检查模块间依赖和升级路径
 import { expect, test } from "bun:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

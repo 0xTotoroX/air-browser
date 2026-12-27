@@ -1,7 +1,7 @@
-// [INPUT] 浏览器功能名、图标与当前状态。
-// [OUTPUT] 弹窗及设置页共用的原生可聚焦控件。
-// [POS] SVG 仅使用此处定义的路径，网页文字通过 textContent 设置。
-// [PROTOCOL] 保持两处图形、操作含义与读屏名称一致。
+// [INPUT] 浏览器功能名、图标与当前状态
+// [OUTPUT] 弹窗及设置页共用的原生可聚焦控件
+// [ROLE] SVG 仅使用此处定义的路径，网页文字通过 textContent 设置
+// [PROTOCOL] 保持两处图形、操作含义与读屏名称一致
 import { el } from "../../utils";
 export { el };
 

@@ -1,7 +1,7 @@
-// [INPUT] 已选中的 HTML 视频及加速、减速、恢复动作或指定倍速。
-// [OUTPUT] 调用后实际读回的播放速度。
-// [POS] 浏览器 Air 的独立视频调速模块。
-// [PROTOCOL] 只写当前播放速度，保留视频的暂停状态和播放位置。
+// [INPUT] 已选中的 HTML 视频及加速、减速、恢复动作或指定倍速
+// [OUTPUT] 调用后实际读回的播放速度
+// [ROLE] 浏览器 Air 的独立视频调速模块
+// [PROTOCOL] 只写当前播放速度，保留视频的暂停状态和播放位置
 
 export type SpeedAction = "increase" | "decrease" | "reset" | number;
 

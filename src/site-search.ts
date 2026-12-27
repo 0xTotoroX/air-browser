@@ -1,7 +1,7 @@
-// [INPUT] 收藏、已打开标签和用户输入。
-// [OUTPUT] 统一搜索、键盘选择与退出时的焦点恢复。
-// [POS] 新标签页搜索。只有展开后读取标签。
-// [PROTOCOL] 保留原收藏排序和普通链接行为。
+// [INPUT] 收藏、已打开标签和用户输入
+// [OUTPUT] 统一搜索、键盘选择与退出时的焦点恢复
+// [ROLE] 新标签页搜索。只有展开后读取标签
+// [PROTOCOL] 保留原收藏排序和普通链接行为
 import { el } from "./utils";
 import { tabResults } from "./browser/tabs/view";
 

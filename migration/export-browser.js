@@ -1,7 +1,6 @@
-// [INPUT] 原扩展自己的本机收藏、配对或离线缓存。
-// [OUTPUT] 手动下载仅含收藏及分组顺序的 Air 迁移文件。
-// [POS] 在仍能打开的旧扩展新标签页手动执行。Air 安装包不包含此脚本。
-// [PROTOCOL] 变更时检查 air/AGENTS.md。
+// [INPUT] 原扩展自己的本机收藏、配对或离线缓存
+// [OUTPUT] 手动下载仅含收藏及分组顺序的 Air 迁移文件
+// [ROLE] 在仍能打开的旧扩展新标签页手动执行。Air 安装包不包含此脚本
 (async () => {
   async function read(response) {
     if (!response.ok) throw new Error("暂时无法读取当前收藏");

@@ -1,7 +1,7 @@
-// [INPUT] 工具栏激活动作和 Air 自己的面板请求。
-// [OUTPUT] 在触发操作的文档打开面板，转交分帧视频读数和网页动作或持久化设置。
-// [POS] 仅由扩展后台加载。所有网站权限仍在独立设置页申请。
-// [PROTOCOL] 从发送方获取标签和文档，忽略其他框架。绝不接受页面指定的脚本或网址。
+// [INPUT] 工具栏激活动作和 Air 自己的面板请求
+// [OUTPUT] 在触发操作的文档打开面板，转交分帧视频读数和网页动作或持久化设置
+// [ROLE] 仅由扩展后台加载。所有网站权限仍在独立设置页申请
+// [PROTOCOL] 从发送方获取标签和文档，忽略其他框架。绝不接受页面指定的脚本或网址
 import { runCommand, selectColor, snapshot, type ColorChoice, type Snapshot } from "../core/dispatch";
 import { features, sitePattern, update, type FeatureID } from "../core/settings";
 import { actions, speedPresets, type SpeedCommand } from "../core/shortcuts";

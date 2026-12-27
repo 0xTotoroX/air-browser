@@ -1,7 +1,7 @@
-// INPUT: 阅读视图发布的正文、滚动区及伴随面板挂载点。
-// OUTPUT: 同一隔离环境内的阅读区域订阅、正文标题定位及局部样式工具。
-// POS: 阅读与大纲分别打包时共用的小型 DOM 协议。
-// PROTOCOL: 同一标签页的 isolated world 以全局 Symbol 共享区域。发布者只撤回自己的区域。
+// [INPUT] 阅读视图发布的正文、滚动区及伴随面板挂载点
+// [OUTPUT] 同一隔离环境内的阅读区域订阅、正文标题定位及局部样式工具
+// [ROLE] 阅读与大纲分别打包时共用的小型 DOM 协议
+// [PROTOCOL] 同一标签页的 isolated world 以全局 Symbol 共享区域。发布者只撤回自己的区域
 
 export type ReadingRegion = {
   content: HTMLElement

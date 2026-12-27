@@ -1,7 +1,7 @@
-// [INPUT] 安装时绑定的本机 LevelDB 目录。
-// [OUTPUT] 只在内存中打开的短期快照，异常时不返回结果。
-// [POS] ego 分组核对工具的存储边界。
-// [PROTOCOL] 不在原目录打开数据库、加锁、恢复或写文件。目录变化时放弃本轮。
+// [INPUT] 安装时绑定的本机 LevelDB 目录
+// [OUTPUT] 只在内存中打开的短期快照，异常时不返回结果
+// [ROLE] ego 分组核对工具的存储边界
+// [PROTOCOL] 不在原目录打开数据库、加锁、恢复或写文件。目录变化时放弃本轮
 #pragma once
 #include <leveldb/db.h>
 #include <leveldb/env.h>

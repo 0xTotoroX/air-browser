@@ -1,7 +1,6 @@
-// [INPUT]: 收藏分组与编辑草稿中的两个分组下标。
-// [OUTPUT]: 旧清单和导出文件的顺序键、草稿内的整组交换。
-// [POS]: 浏览器分组规则，无界面事件或存储写入。
-// [PROTOCOL]: 变更时检查 air/AGENTS.md。
+// [INPUT] 收藏分组与编辑草稿中的两个分组下标
+// [OUTPUT] 旧清单和导出文件的顺序键、草稿内的整组交换
+// [ROLE] 浏览器分组规则，无界面事件或存储写入
 import type { BookmarkBundle } from "./types";
 
 // The occurrence distinguishes two imported groups with the same title.

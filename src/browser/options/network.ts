@@ -1,7 +1,7 @@
-// [INPUT] 网站权限、实际 WebRTC 控制状态和选择设置入口的标签。
-// [OUTPUT] 两个独立开关、可搜索时区、按网站应用或排除、从原标签回读时间。
-// [POS] 网络与隐私设置。只有点击启用或添加规则才请求权限。
-// [PROTOCOL] 不因全站倍速权限主动改变任何时区，切换后不自动刷新工作页面。
+// [INPUT] 网站权限、实际 WebRTC 控制状态和选择设置入口的标签
+// [OUTPUT] 两个独立开关、可搜索时区、按网站应用或排除、从原标签回读时间
+// [ROLE] 网络与隐私设置。只有点击启用或添加规则才请求权限
+// [PROTOCOL] 不因全站倍速权限主动改变任何时区，切换后不自动刷新工作页面
 import {button,el,text,toggle,type Icon,showError} from "../ui/controls";
 import {allSites} from "../core/settings";
 import {origin,choice} from "../privacy/rules";

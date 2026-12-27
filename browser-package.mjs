@@ -1,7 +1,7 @@
-// [INPUT] 浏览器宿主和独立功能的入口、图标尺寸与静态资源。
-// [OUTPUT] 构建和安装共用的文件清单，不覆盖用户的收藏和顺序。
-// [POS] 业务模块从目录发现，只有按钮和命令描述随宿主加载。
-// [PROTOCOL] 增减浏览器产物时同步 air/AGENTS.md 与升级测试。
+// [INPUT] 浏览器宿主和独立功能的入口、图标尺寸与静态资源
+// [OUTPUT] 构建和安装共用的文件清单，不覆盖用户的收藏和顺序
+// [ROLE] 业务模块从目录发现，只有按钮和命令描述随宿主加载
+// [PROTOCOL] 增减浏览器产物时同步 air/AGENTS.md 与升级测试
 import fs from "node:fs";
 import path from "node:path";
 

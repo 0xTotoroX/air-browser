@@ -1,7 +1,7 @@
-// [INPUT] 合成的标签页、权限、会话任务和计时边界。
-// [OUTPUT] 分类、重复、设置回退及休眠安全性回归。
-// [POS] 纯规则与模拟浏览器接口。真实页面检查见 tests/browser/tabs.chromium.mjs。
-// [PROTOCOL] 禁止在日常浏览器中执行测试。
+// [INPUT] 合成的标签页、权限、会话任务和计时边界
+// [OUTPUT] 分类、重复、设置回退及休眠安全性回归
+// [ROLE] 纯规则与模拟浏览器接口。真实页面检查见 tests/browser/tabs.chromium.mjs
+// [PROTOCOL] 禁止在日常浏览器中执行测试
 import { expect, test } from "bun:test";
 import { browserManifest } from "./browser-package.mjs";
 import { candidates } from "./src/browser/tabs/site-groups";

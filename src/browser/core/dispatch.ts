@@ -1,7 +1,7 @@
-// [INPUT] 当前浏览器标签、指定网页动作与目标文档标识。
-// [OUTPUT] 向选中的文档派发动作。区分网页配色和阅读主题，进入阅读时按需装载大纲。
-// [POS] 工具栏和浏览器命令共用，不常驻采集标签或网页数据。
-// [PROTOCOL] 注入方法在目标文档序列化运行，不引用调用方闭包。
+// [INPUT] 当前浏览器标签、指定网页动作与目标文档标识
+// [OUTPUT] 向选中的文档派发动作。区分网页配色和阅读主题，进入阅读时按需装载大纲
+// [ROLE] 工具栏和浏览器命令共用，不常驻采集标签或网页数据
+// [PROTOCOL] 注入方法在目标文档序列化运行，不引用调用方闭包
 import { themes, read, readAll, update, type FeatureID, type PageColor, type Settings } from "./settings";
 import type { Command, VideoState } from "./page";
 

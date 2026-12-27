@@ -1,7 +1,7 @@
-// [INPUT] 首页现有搜索框、浏览器实时标签快照和会话任务。
-// [OUTPUT] 任务列表、重复筛选和手动整理，点选后回到原窗口。
-// [POS] 仅在搜索展开时查询；权限失效或退出即移除列表。
-// [PROTOCOL] 不显示完整网页参数，不改变浏览器实际顺序。
+// [INPUT] 首页现有搜索框、浏览器实时标签快照和会话任务
+// [OUTPUT] 任务列表、重复筛选和手动整理，点选后回到原窗口
+// [ROLE] 仅在搜索展开时查询；权限失效或退出即移除列表
+// [PROTOCOL] 不显示完整网页参数，不改变浏览器实际顺序
 import { el } from "../../utils";
 import { activate, assign, currentPages } from "./controller";
 import { duplicateSets, sections, type Page } from "./model";

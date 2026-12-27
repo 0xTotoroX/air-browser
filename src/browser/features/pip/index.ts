@@ -1,7 +1,7 @@
-// [INPUT] 用户手势中选中的 HTML 视频及其文档的原生画中画状态。
-// [OUTPUT] 该视频实际在画中画中时为 true，退出为 false，失败抛出中文错误。
-// [POS] 浏览器 Air 的独立原生画中画模块。
-// [PROTOCOL] 同步发起原生调用，完成后回读。尊重视频属性和浏览器权限。
+// [INPUT] 用户手势中选中的 HTML 视频及其文档的原生画中画状态
+// [OUTPUT] 该视频实际在画中画中时为 true，退出为 false，失败抛出中文错误
+// [ROLE] 浏览器 Air 的独立原生画中画模块
+// [PROTOCOL] 同步发起原生调用，完成后回读。尊重视频属性和浏览器权限
 
 function isInPiP(video: HTMLVideoElement): boolean {
   // 逐级 retarget 后的文档属性可能是影子宿主，实际视频由所属根报告。

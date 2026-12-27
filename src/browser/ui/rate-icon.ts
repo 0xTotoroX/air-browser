@@ -1,7 +1,7 @@
-// [INPUT] 当前标签所选视频的实际播放速度。
-// [OUTPUT] 工具栏的倍速图标与完整悬停说明，离开视频时恢复应用图标。
-// [POS] 浏览器后台使用，按屏幕缩放生成独立位图。
-// [PROTOCOL] 每个位置只绘制一个图形，不在应用图标上叠字。
+// [INPUT] 当前标签所选视频的实际播放速度
+// [OUTPUT] 工具栏的倍速图标与完整悬停说明，离开视频时恢复应用图标
+// [ROLE] 浏览器后台使用，按屏幕缩放生成独立位图
+// [PROTOCOL] 每个位置只绘制一个图形，不在应用图标上叠字
 import { purple, darkAccent } from "./theme.mjs";
 
 export function rateLabel(rate?:number) {

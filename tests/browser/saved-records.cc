@@ -1,7 +1,7 @@
-// [INPUT] 合成的保存记录、日志和独立临时目录。
-// [OUTPUT] 确认已有组能被识别，缺失、损坏或写入中的内容不会当成空列表。
-// [POS] macOS 只读核对的格式和快照测试。
-// [PROTOCOL] 只能新建合成库，禁止传入用户的数据库。
+// [INPUT] 合成的保存记录、日志和独立临时目录
+// [OUTPUT] 确认已有组能被识别，缺失、损坏或写入中的内容不会当成空列表
+// [ROLE] macOS 只读核对的格式和快照测试
+// [PROTOCOL] 只能新建合成库，禁止传入用户的数据库
 #include "../../native-groups/records.hpp"
 #include <cassert>
 #include <fstream>

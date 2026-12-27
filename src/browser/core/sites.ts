@@ -1,7 +1,7 @@
-// [INPUT] 网站授权与每个功能自己选择的自动运行范围。
-// [OUTPUT] 启用、撤销及匹配规则。访问一个网站不会同时启用另一个工具。
-// [POS] 只有扩展页面的用户手势可以发起授权。未授权时手动按钮仍可用。
-// [PROTOCOL] 权限变更须核对已经打开的页和重新打开的页。
+// [INPUT] 网站授权与每个功能自己选择的自动运行范围
+// [OUTPUT] 启用、撤销及匹配规则。访问一个网站不会同时启用另一个工具
+// [ROLE] 只有扩展页面的用户手势可以发起授权。未授权时手动按钮仍可用
+// [PROTOCOL] 权限变更须核对已经打开的页和重新打开的页
 import { allSites, automatic, read, update, type AutoID, type Settings } from "./settings";
 
 export function everywhere(settings: Settings[AutoID]) {

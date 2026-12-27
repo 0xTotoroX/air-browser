@@ -1,7 +1,6 @@
-// [INPUT] Air 构建目录、目标安装目录、可选的旧收藏导出和 ego 分组只读核对。
-// [OUTPUT] 目标宿主的插件文件。升级保留个人收藏、排序、设置和工作区。
-// [POS] 安装入口。需要改写工作区的 Obsidian 升级在宿主退出后执行。
-// [PROTOCOL] 变更时检查 air/AGENTS.md。
+// [INPUT] Air 构建目录、目标安装目录、可选的旧收藏导出和 ego 分组只读核对
+// [OUTPUT] 目标宿主的插件文件。升级保留个人收藏、排序、设置和工作区
+// [ROLE] 安装入口。需要改写工作区的 Obsidian 升级在宿主退出后执行
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

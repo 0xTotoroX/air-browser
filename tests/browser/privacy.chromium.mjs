@@ -1,7 +1,7 @@
-// [INPUT] 已构建的 Air、独立 Chromium、离线虚构站点。
-// [OUTPUT] 首段脚本读数、跨站隔离、时区恢复、四档 WebRTC 与控制权回读。
-// [POS] 仅临时配置预授网站和隐私权限。不连接日常浏览器。
-// [PROTOCOL] 在目标浏览器另验真实授权弹窗；不要将测试预授权写入产品。
+// [INPUT] 已构建的 Air、独立 Chromium、离线虚构站点
+// [OUTPUT] 首段脚本读数、跨站隔离、时区恢复、四档 WebRTC 与控制权回读
+// [ROLE] 仅临时配置预授网站和隐私权限。不连接日常浏览器
+// [PROTOCOL] 在目标浏览器另验真实授权弹窗；不要将测试预授权写入产品
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";

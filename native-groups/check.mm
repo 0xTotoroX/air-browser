@@ -1,7 +1,7 @@
-// [INPUT] ego 通过原生通信发送配置标识和候选组名摘要。
-// [OUTPUT] 每项是否仍有同名组，或无法核对。单次响应后退出。
-// [POS] macOS 本机核对入口。浏览器、配置目录和扩展来源在安装时固定。
-// [PROTOCOL] 不接收路径、命令或网址，不输出组名、成员、凭据或数据库内容。
+// [INPUT] ego 通过原生通信发送配置标识和候选组名摘要
+// [OUTPUT] 每项是否仍有同名组，或无法核对。单次响应后退出
+// [ROLE] macOS 本机核对入口。浏览器、配置目录和扩展来源在安装时固定
+// [PROTOCOL] 不接收路径、命令或网址，不输出组名、成员、凭据或数据库内容
 #import <Foundation/Foundation.h>
 #import <CommonCrypto/CommonDigest.h>
 #include <libproc.h>

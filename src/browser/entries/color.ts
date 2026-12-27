@@ -1,7 +1,7 @@
-// [INPUT] 面板或快捷键选择、本机全站配色和当前阅读区域。
-// [OUTPUT] 同一文档同时只保留一个配色实例，返回原始或失去授权时清理。
-// [POS] 独立的配色入口。全站选择原始时不在新网页运行。
-// [PROTOCOL] 手动选择不跨页，已授权的全站模式以最新保存值为准。
+// [INPUT] 面板或快捷键选择、本机全站配色和当前阅读区域
+// [OUTPUT] 同一文档同时只保留一个配色实例，返回原始或失去授权时清理
+// [ROLE] 独立的配色入口。全站选择原始时不在新网页运行
+// [PROTOCOL] 手动选择不跨页，已授权的全站模式以最新保存值为准
 import {lifetime, page, runOnLoad, subscribe} from "../core/page";
 import {applies, read, sitePattern, type PageColor, type Settings} from "../core/settings";
 import {mountColor} from "../features/color";

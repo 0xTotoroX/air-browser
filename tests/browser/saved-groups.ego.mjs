@@ -1,7 +1,7 @@
-// [INPUT] 本地 ego lite、已构建的 Air、Playwright、macOS 编译工具和 LevelDB。
-// [OUTPUT] 使用独立配置和真实原生通信验证关闭、删除、重启及故障。
-// [POS] 专用安装的端到端验收，通用包另见 grouping.chromium.mjs。
-// [PROTOCOL] 测试只用临时 HOME、用户目录和合成网页。禁止写入日常配置或数据库。
+// [INPUT] 本地 ego lite、已构建的 Air、Playwright、macOS 编译工具和 LevelDB
+// [OUTPUT] 使用独立配置和真实原生通信验证关闭、删除、重启及故障
+// [ROLE] 专用安装的端到端验收，通用包另见 grouping.chromium.mjs
+// [PROTOCOL] 测试只用临时 HOME、用户目录和合成网页。禁止写入日常配置或数据库
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {execFileSync} from "node:child_process";

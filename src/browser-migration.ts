@@ -1,7 +1,6 @@
-// [INPUT]: 空白新标签页宿主既有浏览器存储。
-// [OUTPUT]: 将旧分组顺序一次性复制到 Air 的键。
-// [POS]: 只在保留原扩展身份的升级中读取旧键。
-// [PROTOCOL]: 变更时检查 air/AGENTS.md。
+// [INPUT] 空白新标签页宿主既有浏览器存储
+// [OUTPUT] 将旧分组顺序一次性复制到 Air 的键
+// [ROLE] 只在保留原扩展身份的升级中读取旧键
 const LEGACY_GROUP_ORDER = "chibi.group-order.v1";
 export const GROUP_ORDER = "air.groupOrder.v1";
 

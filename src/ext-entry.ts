@@ -1,7 +1,7 @@
-// [INPUT] 浏览器新标签入口、当前导航类型和同窗 Air 实例。
-// [OUTPUT] 展示首页，只归并本次新建的空白页。
-// [POS] 浏览器首页启动；现有网页的检索与复用由 browser/tabs 处理。
-// [PROTOCOL] 重载、历史、原生分组和固定页一律保留。
+// [INPUT] 浏览器新标签入口、当前导航类型和同窗 Air 实例
+// [OUTPUT] 展示首页，只归并本次新建的空白页
+// [ROLE] 浏览器首页启动；现有网页的检索与复用由 browser/tabs 处理
+// [PROTOCOL] 重载、历史、原生分组和固定页一律保留
 import { loadImportedOrder } from "./browser-migration";
 import { loadBrowserBookmarks } from "./site-bookmarks";
 import { mountLauncher } from "./site-launcher";

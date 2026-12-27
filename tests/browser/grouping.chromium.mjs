@@ -1,7 +1,7 @@
-// [INPUT] 构建好的 Air、测试浏览器和本机合成站点。
-// [OUTPUT] 原生组、手动操作、跨窗与重启后的防重复检查。
-// [POS] 使用同一临时配置启动两次，验证实际存储。
-// [PROTOCOL] 只对临时实例内的合成网页进行建组、关窗和移动。
+// [INPUT] 构建好的 Air、测试浏览器和本机合成站点
+// [OUTPUT] 原生组、手动操作、跨窗与重启后的防重复检查
+// [ROLE] 使用同一临时配置启动两次，验证实际存储
+// [PROTOCOL] 只对临时实例内的合成网页进行建组、关窗和移动
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";

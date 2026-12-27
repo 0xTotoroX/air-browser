@@ -1,7 +1,6 @@
-// [INPUT]: 按显示顺序排列的收藏、保存与退出回调。
-// [OUTPUT]: 分组和网站的草稿编辑、拖放、撤销与导出。
-// [POS]: Air 浏览器编辑界面，隔离首页导航与未提交修改。
-// [PROTOCOL]: 变更时检查 air/AGENTS.md。
+// [INPUT] 按显示顺序排列的收藏、保存与退出回调
+// [OUTPUT] 分组和网站的草稿编辑、拖放、撤销与导出
+// [ROLE] Air 浏览器编辑界面，隔离首页导航与未提交修改
 import type { BookmarkBundle } from "./types";
 import { exportCollection, putSite, siteAddress } from "./site-edit";
 import { swapGroups } from "./group-order";

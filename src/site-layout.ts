@@ -1,7 +1,6 @@
-// [INPUT]: 同一份分组清单、站点图标和可选的编辑控件。
-// [OUTPUT]: 首页、编辑区和拖动预览共用的标题、列表和首组结构。
-// [POS]: 只负责显示。编辑动作由 site-editor 提供。
-// [PROTOCOL]: 变更时检查 air/AGENTS.md。
+// [INPUT] 同一份分组清单、站点图标和可选的编辑控件
+// [OUTPUT] 首页、编辑区和拖动预览共用的标题、列表和首组结构
+// [ROLE] 只负责显示。编辑动作由 site-editor 提供
 import type { BookmarkBundle } from "./types";
 import { el } from "./utils";
 

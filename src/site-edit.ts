@@ -1,7 +1,6 @@
-// [INPUT]: 当前草稿、网站文本和界面选中的位置。
-// [OUTPUT]: 网址校验、网站移动和可按原安装流程导入的快照。
-// [POS]: 浏览器收藏编辑规则。不访问宿主存储。
-// [PROTOCOL]: 变更时检查 air/AGENTS.md。
+// [INPUT] 当前草稿、网站文本和界面选中的位置
+// [OUTPUT] 网址校验、网站移动和可按原安装流程导入的快照
+// [ROLE] 浏览器收藏编辑规则。不访问宿主存储
 import type { BookmarkBundle } from "./types";
 import { groupKeys } from "./group-order";
 

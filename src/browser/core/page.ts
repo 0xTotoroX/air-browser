@@ -1,7 +1,7 @@
-// [INPUT] 已授权文档的隔离环境、网页功能入口与独立开关。
-// [OUTPUT] 每个文档一份可取消的运行状态，协调阅读、临时大纲和配色。
-// [POS] 页内接口。弹窗和后台只接收可序列化的状态，不接收正文或图片。
-// [PROTOCOL] 新功能检查中断、页面切换与跨标签停用。
+// [INPUT] 已授权文档的隔离环境、网页功能入口与独立开关
+// [OUTPUT] 每个文档一份可取消的运行状态，协调阅读、临时大纲和配色
+// [ROLE] 页内接口。弹窗和后台只接收可序列化的状态，不接收正文或图片
+// [PROTOCOL] 新功能检查中断、页面切换与跨标签停用
 import { applies, parse, read, sitePattern, storageKey, type AutoID, type FeatureID, type PageColor, type Settings } from "./settings";
 import type { SpeedCommand } from "./shortcuts";
 

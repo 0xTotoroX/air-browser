@@ -1,7 +1,7 @@
-// [INPUT] 虚构视频对象、遥控键位对应的动作与浏览器画中画回执。
-// [OUTPUT] 调速边界、跨站记忆、进度范围和画中画失败分支的单元证据。
-// [POS] 可直接运行的离线单元测试，不启动浏览器。
-// [PROTOCOL] 按键映射由宿主管理，测试只将对应动作传给独立模块。
+// [INPUT] 虚构视频对象、遥控键位对应的动作与浏览器画中画回执
+// [OUTPUT] 调速边界、跨站记忆、进度范围和画中画失败分支的单元证据
+// [ROLE] 可直接运行的离线单元测试，不启动浏览器
+// [PROTOCOL] 按键映射由宿主管理，测试只将对应动作传给独立模块
 
 import { expect, test } from "bun:test";
 import { changeSpeed, type SpeedAction } from "./src/browser/features/speed";
