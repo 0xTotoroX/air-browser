@@ -17,7 +17,10 @@ const it='<div id="top"><div class="fl">导航</div><div class="fr"><div id="top
   '<div id="nav"><div class="fr"><div class="search"><input><button>找</button></div></div></div>'+
   '<div id="news"><div class="fl">侧栏</div><div id="nnews"><div class="t-b sel">'+
   '<ul class="nl"><li><a href="/1/123/456.htm">一条新闻</a><i>时间</i></li></ul>'.repeat(4)+
-  '</div></div></div><div id="dt"><div class="fl">原文</div><div class="fr">广告</div></div>';
+  '</div><div id="n-p"><i>1</i><i>2</i></div></div></div>'+
+  '<div id="cp" class="bb"><h2>测评</h2><a href="/labs/">查看更多</a></div><div class="bl bb"><h2>手机</h2></div>'+
+  '<div id="side_func"><a id="gocomm">评论</a><a id="gotop" style="display:none">顶部</a></div>'+
+  '<div id="dt"><div class="fl">原文</div><div class="fr">广告</div></div>';
 const yt='<style>body{margin:0}ytd-rich-grid-renderer{display:block} #contents{display:flex;flex-wrap:wrap}ytd-rich-item-renderer{display:block;height:120px;width:30%}</style>'+
   '<ytd-browse page-subtype="home"><ytd-rich-grid-renderer style="--ytd-rich-grid-items-per-row:3"><div id="contents">'+
   '<ytd-rich-item-renderer><span id="avatar-link">头像</span><a href="/watch?v=1">视频</a></ytd-rich-item-renderer>'.repeat(10)+
@@ -84,6 +87,9 @@ try {
   const untouched=await open("https://unrelated.test/");
   await enable("ithome");
   await itTab.locator("#news > .fl").waitFor({state:"hidden"});
+  await itTab.locator("#gotop").evaluate(el=>el.style.display="block");
+  for (const selector of ["#gotop","#cp"]) assert(await itTab.locator(selector).isHidden());
+  for (const selector of ["#gocomm","#n-p i:last-child","#cp + .bl"]) assert(await itTab.locator(selector).isVisible());
   assert.equal(await itTab.locator("#toplogin").isVisible(),true);
   assert.equal(await itTab.locator(".nl a").first().textContent(),"一条新闻");
   assert.equal(await ytTab.evaluate(()=>document.adoptedStyleSheets.length),0);
@@ -95,9 +101,13 @@ try {
   await itTab.evaluate(()=>history.pushState({},"","/1/123/456.htm"));
   await itTab.locator("#dt>.fr").waitFor({state:"hidden"});
   assert(await itTab.locator("#news>.fl").isVisible());
+  for (const selector of ["#gotop","#cp"]) assert(await itTab.locator(selector).isVisible());
+  await itTab.evaluate(()=>history.pushState({},"","/"));
+  await itTab.locator("#cp").waitFor({state:"hidden"});
+  assert(await itTab.locator("#dt>.fr").isVisible());
   await enable("ithome",false);
-  await itTab.locator("#dt>.fr").waitFor();
-  console.log("通过 · 在已打开页面启停，双栏、单栏、文章路由、原文和登录入口");
+  for (const selector of ["#gotop","#cp","#news>.fl"]) await itTab.locator(selector).waitFor();
+  console.log("通过 · 首页隐藏顶部和测评、保留分页和手机栏，双栏、单栏、文章路由与停用还原");
   await enable("youtube");
   await ytTab.bringToFront();
   const cols=()=>ytTab.evaluate(()=>{const items=[...document.querySelectorAll("ytd-rich-item-renderer")];return items.filter(e=>e.offsetTop===items[0].offsetTop && e.offsetWidth).length;});

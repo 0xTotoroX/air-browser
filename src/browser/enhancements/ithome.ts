@@ -1,5 +1,5 @@
 // [INPUT] IT之家独立设置和当前路径
-// [OUTPUT] 首页新闻双栏、搜索区、文章和检索页的可撤销布局
+// [OUTPUT] 首页精简与新闻双栏、搜索区、文章和检索页的可撤销布局
 // [ROLE] 仅在主站顶层文档生效，配色交给独立网页配色模块
 // [PROTOCOL] 不删改标题、链接、评论和表单，不强制显示未选中的新闻面板
 import {mountSite} from "./page";
@@ -61,6 +61,9 @@ export function newsStyles(cfg:Choices<"ithome">,path:string) {
       #tt {display:flex; gap:12px}
       #tt > a {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     }
+  `;
+  if (home) css+=`
+    #side_func > #gotop, #cp.bb {display:none!important}
   `;
   return css;
 }
