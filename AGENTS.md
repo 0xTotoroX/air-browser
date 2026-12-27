@@ -1,8 +1,12 @@
 # Air
 
-父级见 [项目地图](../AGENTS.md)。浏览器扩展与 Obsidian 插件均显示 Air。两个宿主分别构建、安装和升级。
+> 上级 [Volair](../AGENTS.md)
+
+浏览器扩展与 Obsidian 插件均显示 Air。两个宿主分别构建、安装和升级。
 
 界面与交互先读 [Volair 跨端共用原则](../DESIGN.md#跨端共用原则)和 [Air 设计系统](DESIGN.md)。按任务进入[浏览器扩展](DESIGN.md#浏览器扩展)或 [Obsidian 插件](DESIGN.md#obsidian-插件)，再按[影响范围验收](DESIGN.md#按影响范围验收)。
+
+## 成员
 
 | 路径 | 职责 |
 | --- | --- |
