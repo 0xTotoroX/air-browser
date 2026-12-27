@@ -6,6 +6,9 @@ import { el } from "../../utils";
 export { el };
 
 const paths = {
+  summary:"M5 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 3v-3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM7 9h9M7 13h6",
+  chat:"M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 9h8M8 13h4",
+  local:"M5 4h14a2 2 0 0 1 2 2v10H3V6a2 2 0 0 1 2-2ZM2 20h20M8 8l2 2-2 2M13 12h3",
   tabs: "M5 8h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM6 4h12M3 12h18",
   reader: "M12 6Q7 3 2.5 5v14Q7 17 12 20Q17 17 21.5 19V5Q17 3 12 6v14",
   color: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0v18m3-16v14m3-13v12",

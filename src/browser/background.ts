@@ -1,7 +1,9 @@
 // [INPUT] 用户授予的网站范围、独立功能偏好、工具栏请求及浏览器快捷键
-// [OUTPUT] 对已授权网站注册独立增强脚本和轻量监听，协调跨帧调速，同步全站配色，按标签显示播放器实际倍速
+// [OUTPUT] 注册独立快捷入口、可选 LoreLab 模块和站点增强，协调跨帧调速、全站配色与倍速图标
 // [ROLE] Manifest V3 事件入口。网页状态留在各自文档，后台可以随时休眠
 // [PROTOCOL] 标签管理需单独启用，不查询历史，不向未授权的网站发送工具脚本
+import {registerMascot} from "./mascot/register";
+import { registerSoot } from "./soot/register";
 import { registerRewind } from "./xtools/background";
 import { registerEnhancements } from "./enhancements/background";
 import { syncZones } from "./privacy/timezone";
@@ -60,6 +62,8 @@ registerPanel(reconcile);
 registerTabs();
 registerEnhancements();
 registerRewind();
+registerMascot();
+registerSoot();
 // 独立恢复时区登记，故障不阻止其他网页工具工作。
 function restoreZones() {
   void syncZones().catch(()=>console.warn("网页时区未恢复，请检查网站权限"));

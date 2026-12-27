@@ -19,6 +19,7 @@ h1,h2,p { margin:0; }
 h1 { font-size:1.55rem; font-weight:620; line-height:1.35; letter-spacing:.02em; margin-bottom:24px; }
 h2 { font-size:1rem; font-weight:600; margin:32px 0 12px; }
 #panel > h2:first-child,#panel > section:first-child > h2:first-child { margin-top:0; }
+.wordmark::before { content:""; display:inline-block; background:center/contain no-repeat url("icons/soot.png"); height:1em;width:1em;flex:none;margin-right:.25em;vertical-align:bottom; }
 .wordmark { font:italic 700 34px/1 Georgia, "Times New Roman", serif; letter-spacing:-.06em; }
 
 svg { display:block; flex:none; width:20px; height:20px; fill:none; stroke:currentColor;
@@ -113,3 +114,9 @@ output { font-size:.95rem; width:56px; text-align:right; font-variant-numeric:ta
 @media(max-width:500px) {
   .enhancements .line:not(.website-title) { padding-left:12px; }
 }
+
+.soot-key {margin-left:auto;font-size:15px;color:var(--muted);white-space:nowrap}
+.summary-settings .status {font-size:15px;line-height:1.7;margin:8px 0 18px}
+.summary-settings .line {flex-wrap:wrap;gap:12px}
+.summary-settings .caption {overflow-wrap:anywhere}
+.summary-settings .line button {font-size:15px;color:var(--accent)}

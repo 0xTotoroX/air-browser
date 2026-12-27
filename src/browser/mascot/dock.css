@@ -1,0 +1,444 @@
+/*
+ * [INPUT] Air 吉祥物的吸附方向、焦点、处理状态和用户动效偏好
+ * [OUTPUT] 独立的悬浮按钮、视线跟随与快捷菜单
+ * [ROLE] 仅供小煤球的封闭影子树使用
+ */
+:host {
+  all: initial !important;
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483647 !important;
+  pointer-events: none !important;
+  contain: strict !important;
+}
+#dock-layer {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+  overflow: clip;
+  contain: strict;
+}
+#dock-layer::backdrop { pointer-events: none; background: transparent; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+#floating-dock {
+  --paper: #fafaf8;
+  --ink: #222321;
+  --focus: #346bb0;
+  --rule: #dedfda;
+  --dock-surface: #fafaf8;
+  --dock-hover: #eeeee9;
+  --dock-shadow: 0 2px 10px #12171e18;
+  --menu-background: #222321;
+  --menu-text: #fafaf8;
+  --menu-edge: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  #floating-dock {
+    --paper: #262728;
+    --ink: #f1f1ee;
+    --focus: #9bc6ff;
+    --rule: #3b3c3e;
+    --dock-surface: #2c2d2f;
+    --dock-hover: #414244;
+    --dock-shadow: 0 2px 10px #0006;
+    --menu-edge: #ffffff45;
+  }
+  #floating-dock #dock-trigger img { filter: brightness(0) drop-shadow(0 1px 5px #ffffff54); }
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled { cursor: default; opacity: .56; }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+svg {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.dock-action, #dock-notice {
+  border: 1px solid var(--rule);
+  background: var(--dock-surface);
+  color: var(--ink);
+  box-shadow: var(--dock-shadow);
+}
+#dock-notice {
+  position: absolute;
+  z-index: 1;
+  right: calc(100% + 10px);
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 32px));
+  padding: 8px 12px;
+  border-radius: 12px;
+  font: 13px/1.5 system-ui, sans-serif;
+}
+#floating-dock[data-inward="right"] #dock-notice { right: auto; left: calc(100% + 10px); }
+
+/* 以小煤球为拖动手柄，展开时保留锚点。 */
+#floating-dock {
+  --dock-button-size: clamp(0px, calc(100vw - 12px), 48px);
+  --dock-icon-size: calc(var(--dock-button-size) / 2);
+  --dock-peek-offset: calc(35% + var(--dock-edge-inset));
+  --dock-peek-x: 0px;
+  --dock-peek-y: 0px;
+  --face-x: 0px;
+  --face-y: 0px;
+  --look: .7px -.35px;
+  position: absolute;
+  pointer-events: auto;
+  bottom: 16px;
+  right: 0;
+  width: var(--dock-button-size);
+  height: var(--dock-button-size);
+  user-select: none;
+  transition: translate 160ms ease-out;
+}
+#floating-dock::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+#floating-dock[data-edge]::before { border-radius: 0; }
+#floating-dock[data-edge="left"] { --dock-peek-x: calc(-1 * var(--dock-peek-offset)); }
+#floating-dock[data-edge="right"] { --dock-peek-x: var(--dock-peek-offset); }
+#floating-dock[data-edge="top"] { --dock-peek-y: calc(-1 * var(--dock-peek-offset)); }
+#floating-dock[data-edge="bottom"] { --dock-peek-y: var(--dock-peek-offset); }
+#floating-dock[data-edge][data-expanded="false"]:not([data-dragging], [data-reaction], [data-state="busy"], :active, :has(:focus-visible)) {
+  translate: var(--dock-peek-x) var(--dock-peek-y);
+  &[data-edge="left"] { --face-x: 7px; }
+  &[data-edge="right"] { --face-x: -6px; }
+  &[data-edge="top"] { --face-y: 7px; }
+  & .eye { scale: .88; }
+}
+.dock-pill { position: relative; height: 100%; }
+#dock-trigger,
+.dock-action {
+  width: var(--dock-button-size);
+  height: var(--dock-button-size);
+  min-width: 0;
+  min-height: 0;
+  border-radius: 50%;
+  padding: 0;
+}
+#dock-trigger {
+  --dock-icon-size: var(--dock-button-size);
+  flex: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 150ms ease-out;
+}
+#dock-trigger:hover:not(:disabled),
+#dock-trigger:active:not(:disabled) { background: transparent; }
+#dock-trigger img { filter: brightness(0); }
+#dock-trigger img,
+.dock-action > :is(svg, img) {
+  width: var(--dock-icon-size);
+  height: var(--dock-icon-size);
+  flex: none;
+  pointer-events: none;
+}
+#floating-dock[data-dragging] #dock-trigger { cursor: grabbing; transform: scale(.95, 1.1) rotate(-5deg); }
+#floating-dock[data-dragging] { transition: none; }
+
+.dock-bar {
+  position: absolute;
+  display: flex;
+  isolation: isolate;
+  width: var(--dock-button-size);
+  max-height: calc(100dvh - 12px);
+  overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; padding: 4px;
+  visibility: hidden;
+  pointer-events: none;
+}
+#floating-dock[data-expanded="true"] .dock-bar {
+  visibility: visible;
+  pointer-events: auto;
+}
+.dock-commands {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dock-gap);
+  width: calc(100% + 20px);
+  margin: -6px -10px;
+  padding: 6px 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.dock-commands > * { flex: none; }
+.dock-commands :focus-visible { outline-offset: -2px; }
+.dock-action:hover:not(:disabled) {
+  background: var(--dock-hover);
+  color: var(--ink);
+}
+.dock-pill button:active:not(:disabled) { transform: scale(.96); opacity: 1; }
+
+.dock-bar::before {
+  z-index: -1;
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+/* 墨滴和尾部只做位移、缩放与淡出，避免逐帧模糊网页背景和整组 SVG。 */
+.dock-liquid {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+[data-direction="down"] .dock-liquid { transform: scaleY(-1); }
+.dock-drop {
+  --steps: 1;
+  --distance: calc(var(--steps) * (var(--dock-button-size) + var(--dock-gap)));
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  background: linear-gradient(#343438, #0c0c0d);
+  box-shadow: inset 0 0 0 1px var(--menu-edge);
+  translate: 0 0;
+  scale: .36 .54;
+}
+.dock-drop-far { --steps: 2; }
+.dock-drop::after {
+  content: "";
+  position: absolute;
+  inset: 62% 28% -25%;
+  background: linear-gradient(#1b1b1d, #0c0c0d);
+  border-radius: 50%;
+  transform-origin: center top;
+}
+[data-expanded="false"] .dock-action { opacity: 0; }
+
+@keyframes dock-pop {
+  0% { scale: 1; }
+  22% { scale: 1.08 .92; }
+  54% { scale: .94 1.09; }
+  78% { scale: 1.03 .98; }
+  100% { scale: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* 两组指令都按从上到下排列。远端先飞出，近端先收回。 */
+  [data-direction="up"] .dock-action:nth-child(odd),
+  [data-direction="down"] .dock-action:nth-child(even),
+  .dock-drop-far {
+    --launch: 35ms;
+    --return: 105ms;
+  }
+  #floating-dock:is([data-direction="up"], [data-direction="down"]):not([data-dragging], :has(:focus-visible)) {
+    --launch: 115ms;
+    --return: 30ms;
+
+    & .dock-liquid { transition: visibility 0s 355ms; }
+    & .dock-drop {
+      transition: translate 240ms cubic-bezier(.56,0,.64,.82) var(--return),
+                  scale 155ms ease-in var(--return), opacity 75ms linear calc(var(--return) - 30ms);
+    }
+    & .dock-drop::after { transition: scale 90ms ease-in calc(var(--return) + 110ms); }
+    & .dock-bar { transition: visibility 0s 170ms; }
+    & .dock-action {
+      visibility: hidden;
+      transition: opacity 90ms ease-out calc(var(--return) - 30ms), visibility 0s 165ms;
+    }
+    & .dock-action > :is(img, svg) {
+      opacity: 0;
+      scale: .65;
+      transition: opacity 65ms, scale 85ms;
+      transition-delay: calc(var(--return) - 30ms);
+    }
+
+    &[data-expanded="true"] {
+      & #dock-trigger .mascot { animation: dock-pop 370ms ease-out; }
+      & .dock-liquid, & .dock-bar { visibility: visible; transition-delay: 0s; }
+      & .dock-drop {
+        translate: 0 calc(-1 * var(--distance));
+        scale: 1;
+        opacity: 0;
+        transition: translate 285ms cubic-bezier(.32,0,.22,1.09) var(--launch),
+                    scale 170ms cubic-bezier(.18,.85,.3,1.2) calc(var(--launch) + 115ms),
+                    opacity 105ms ease-in calc(var(--launch) + 205ms);
+      }
+      & .dock-drop::after {
+        scale: 0;
+        transition: scale 65ms ease-out calc(var(--launch) + 100ms);
+      }
+      & .dock-action {
+        /* 墨滴抵达之前不能误点尚未显示的按钮。 */
+        visibility: visible;
+        transition: opacity 115ms ease-out calc(var(--launch) + 185ms),
+                    visibility 0s calc(var(--launch) + 225ms);
+      }
+      & .dock-action > :is(img, svg) {
+        opacity: 1;
+        scale: 1;
+        transition: opacity 100ms ease-out calc(var(--launch) + 215ms),
+                    scale 150ms cubic-bezier(.22,1.6,.45,1) calc(var(--launch) + 215ms);
+      }
+    }
+    &[data-edge][data-expanded="false"]:not([data-reaction], [data-state="busy"]) {
+      transition-delay: 300ms;
+      & .eye { transition-delay: 300ms; }
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .dock-action, #dock-notice {
+    background: var(--paper);
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #floating-dock, #dock-trigger { transition: none; }
+  #floating-dock[data-dragging] #dock-trigger { transform: none; }
+  .dock-pill button:active:not(:disabled) { transform: none; }
+}
+
+/* 眼睛覆盖在原标识的两个眼位上，始终随绒毛一起运动。 */
+.mascot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.eye {
+  position: absolute;
+  left: 22%;
+  top: 30%;
+  width: 25%;
+  height: 27%;
+  background: black;
+  border-radius: 50%;
+  translate: var(--face-x) var(--face-y);
+}
+.eye + .eye { left: 50%; }
+.eye::before, .eye::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: white;
+  border-radius: 50%;
+}
+.eye::after {
+  inset: 32%;
+  background: black;
+  translate: var(--look);
+}
+#dock-more, #dock-tip {
+  position: absolute;
+  z-index: 2;
+  left: calc(100% + 10px);
+  width: max-content;
+  font: 14px/1.4 system-ui, sans-serif;
+  direction: ltr;
+}
+[data-inward="left"] :is(#dock-more, #dock-tip) { left: auto; right: calc(100% + 10px); }
+#dock-tip {
+  padding: 6px 11px;
+  border-radius: 16px;
+  background: var(--menu-background);
+  color: var(--menu-text);
+  box-shadow: inset 0 0 0 1px var(--menu-edge);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+#dock-more {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100dvh - 12px);
+  overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; padding: 4px;
+  max-width: calc(100vw - 70px);
+}
+#dock-more::before {
+  content: "";
+  position: absolute;
+  inset: -4px -12px;
+  z-index: -1;
+}
+#dock-more button {
+  flex: none;
+  min-height: 38px;
+  gap: 9px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: var(--menu-background);
+  color: var(--menu-text);
+  box-shadow: var(--dock-shadow), inset 0 0 0 1px var(--menu-edge);
+  transform-origin: left;
+}
+[data-inward="left"] #dock-more button { transform-origin: right; }
+#dock-more button:is(:hover, :focus-visible) {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--dock-shadow), inset 0 0 0 1px var(--rule);
+}
+@media (prefers-color-scheme: dark) {
+  #dock-more button:is(:hover, :focus-visible) {
+    background: var(--dock-hover);
+    box-shadow: var(--dock-shadow), inset 0 0 0 1px var(--menu-edge);
+  }
+}
+#dock-more svg { width: 17px; height: 17px; }
+#more-btn[aria-expanded="false"] .more-close,
+#more-btn[aria-expanded="true"] .more-dots { display: none; }
+@media (max-height: 150px) {
+  #dock-more { overflow: auto; }
+}
+@media (max-width: 330px) {
+  #dock-more button { padding: 0 10px; gap: 5px; }
+  #dock-more svg { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eye { transition: translate 160ms ease-out, scale 160ms ease-out; }
+  .eye::after { transition: translate 80ms; }
+  [data-expanded="false"]:not([data-dragging], [data-reaction]) .eye::before { animation: blink 8.4s infinite; }
+  :is([data-state="busy"], [data-state="sent"]):not([data-dragging]) #dock-trigger { animation: breathe 1.8s ease-in-out infinite; }
+  :is([data-state="busy"], [data-state="sent"])[data-expanded="false"]:not([data-dragging]) #dock-trigger:not([data-tracking]) .eye::after { animation: glance 2.4s ease-in-out infinite; }
+  [data-reaction="complete"] #dock-trigger { animation: nod .46s ease-out 120ms; }
+  [data-reaction="error"] #dock-trigger { animation: shake .42s ease-out 130ms; }
+  [data-reaction="error"] .eye::before { animation: squint 1.2s ease-out; }
+  [data-reaction="error"] .eye::after { translate: 0 1.7px; }
+  #dock-more button { animation: unfold .22s cubic-bezier(.2,.8,.28,1.18) backwards; }
+  #dock-more button:nth-child(2) { animation-delay: 35ms; }
+  #dock-more button:nth-child(3) { animation-delay: 70ms; }
+  #dock-tip { animation: reveal-tip 100ms 230ms backwards; }
+}
+@keyframes blink { 0%, 76%, 78%, 100% { scale: 1; } 77% { scale: 1 .05; } }
+@keyframes glance { 0%, 100% { translate: -2px -1px; } 50% { translate: 2px -1px; } }
+@keyframes shake { 25%, 75% { rotate: -7deg; } 50% { rotate: 7deg; } }
+@keyframes squint { 15%, 75% { scale: 1 .6; } }
+@keyframes breathe { 50% { scale: .93; } }
+@keyframes nod { 40% { translate: 0 -4px; } 75% { translate: 0 1px; } }
+@keyframes unfold { from { opacity: 0; scale: .47 .8; } }
+@keyframes reveal-tip { from { opacity: 0; } }
+
+#dock-more button svg, #secondary svg {width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}

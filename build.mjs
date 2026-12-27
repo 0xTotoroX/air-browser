@@ -16,12 +16,15 @@ for (const [file, entry] of Object.entries(browserScripts)) {
   execFileSync(process.env.AIR_BUN || "bun", [
     "build", path.join(root, "src", entry), "--outfile", path.join(output, file),
     "--target=browser", file === "newtab.js" ? "--format=esm" : "--format=iife",
-    "--define", "AIR_INCLUDED=" + JSON.stringify(featureIDs), "--minify",
+    "--define", "AIR_INCLUDED=" + JSON.stringify(featureIDs),
+    ...(["mascot.js","popup.js"].includes(file)?["--define", "AIR_MASCOT_IMAGE=" + JSON.stringify("data:image/png;base64,"+fs.readFileSync(path.join(root,"assets/icons/128.png"),"base64"))]:[]),
+    "--minify",
   ], { stdio: "inherit" });
 }
 const files = { ...browserStatic, "default-bookmarks.json": "bookmarks.json" };
 for (const [source, destination] of Object.entries(files)) {
   const input = path.join(root, "src", source);
+  fs.mkdirSync(path.dirname(path.join(output,destination)),{recursive:true});
   if (destination.endsWith(".css")) {
     const {palette, switchStyle} = await import("./src/browser/ui/theme.mjs");
     const controls = destination === "tools.css" ? switchStyle : "";
@@ -34,6 +37,9 @@ for (const asset of Object.values(icons)) {
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.copyFileSync(path.join(root, "assets", asset), destination);
 }
+
+// 独立图标地址避免升级后沿用旧标签的站点图标缓存。
+fs.copyFileSync(path.join(root,"assets/icons/128.png"),path.join(output,"icons/soot.png"));
 
 // MAIN 脚本不能同步读取扩展配置。每个站只登记一个带时区常量的静态入口。
 const clock = execFileSync(process.env.AIR_BUN || "bun", [

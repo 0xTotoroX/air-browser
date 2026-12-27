@@ -1,6 +1,6 @@
 # Air Browser
 
-在 Chrome、ego lite 等 Chromium 浏览器中管理收藏与标签页，按需开启阅读、视频、图片、网页配色、隐私和网站增强工具。
+在 Chrome、ego lite 等 Chromium 浏览器中管理收藏与标签页，按需开启阅读、视频、图片、网页配色、隐私和网站增强工具。用[小煤球](#小煤球)调用常用操作，或接入 [LoreLab](#lorelab) 总结与对话。
 
 [设计规范](DESIGN.md) · [项目地图](AGENTS.md) · [开源许可与致谢](THIRD_PARTY_NOTICES.md) · [Air Obsidian](https://github.com/0xTotoroX/air-obsidian)
 
@@ -103,9 +103,29 @@ node ./install.mjs browser "$AIR_DIR" --upgrade --ego-profile 'Profile 1'
 
 记录读取按 Chromium 的[存储键](https://github.com/chromium/chromium/blob/main/components/sync/model/blocking_data_type_store_impl.cc)、[本地记录](https://github.com/chromium/chromium/blob/main/components/saved_tab_groups/proto/saved_tab_group_data.proto)和[组字段定义](https://github.com/chromium/chromium/blob/main/components/sync/protocol/saved_tab_group_specifics.proto)独立实现。本机编译静态链接 [LevelDB](https://github.com/google/leveldb/blob/main/LICENSE) 和 [Snappy](https://github.com/google/snappy/blob/main/COPYING)，两者采用 BSD 三条款许可。通用扩展包不包含本机二进制或原生通信权限。若另行分发二进制，需同时附上两项版权声明、许可条款及免责声明。
 
+### 小煤球
+
+小煤球是 Air 的吉祥物。首页、设置页、工具栏和扩展图标使用同一套素材。支持的网页还可以有一个可拖动的快捷入口。
+
+在「Air 设置 → 快捷操作」打开「显示悬浮小煤球」，选择「点击小煤球」和「展开后的快捷按钮」。停靠时靠近可展开，点「更多」或右键查看其他已启用的动作。支持网页工具、阅读模式、网页大纲、网页配色、图片预览、画中画和 Air 设置。停用某个动作后会自动选择可用入口，保留原偏好。可以在工具栏面板按网站隐藏悬浮入口，或在快捷操作里恢复。悬浮入口、视频封面和 LoreLab 功能分别控制。
+
+「导入旧设置」读取本机 JSON 中的小煤球位置和整站隐藏项，不接收账号、正文、历史或字幕授权。网页上的小煤球默认关闭，需要普通网页访问权限。未安装 LoreLab 时也可使用。
+
+### LoreLab
+
+Air 负责提供入口和启动权限。网页正文、选区、字幕、提示词、Gemini 对话和本地总结交给 [LoreLab 浏览器组件](https://github.com/0xTotoroX/lorelab/tree/main/extension)。点击「智能总结」时在当前页打开侧栏，再次点击可继续查看已有进度和结果。「询问 Gemini」只打开对话，主动选择「引用当前页」时优先保留网页选区。YouTube 和 B 站列表的封面入口保留原列表，B 站按链接选择分 P。
+
+1. 在可信的 LoreLab 仓库的 `extension/` 目录执行 `npm ci`、`npm run build:air`。组件保存在 `.output/air`，带有接口版本、内容校验值和许可。
+2. 在本仓库构建后运行 `node install.mjs browser <扩展目录> --lorelab <组件目录>`。升级已有安装加 `--upgrade` 并沿用原目录。普通升级保留既有组件，组件升级需要再次传入 `--lorelab`。校验值用于核对内容一致性，不证明分发者身份。独立构建不下载浏览器代码。
+3. 重新加载 Air 后，在「Air 设置 → LoreLab」开启功能。侧栏以独立标签来源绑定，Gemini 的嵌入规则仅对 Air 发起的目标子框架生效。关闭后移除相关脚本和规则，不改变其他工具的开关。
+4. 如需本地总结和 B 站字幕，按 [LoreLab 登记说明](https://github.com/0xTotoroX/lorelab/tree/main/extension#作为-air-的子功能)给本机安装器加 `--air`，使用 Air 自己的扩展 ID。打开「本机 LoreLab 连接」后可检查连接。检查不发送正文，也不代表账号已登录。
+5. 小煤球默认优先使用「智能总结」和「询问 Gemini」。网页内可按 Alt + Shift + Y（Mac 为 ⌥ ⇧ Y）总结，输入框中不触发。视频封面按钮可单独关闭。使用前先处理旧侧栏草稿和任务，同一配置建议只启用一个 LoreLab 入口。
+
+主动总结会向所选模型发送对应网页正文、视频网址或已授权的字幕。本地总结通过本机 Codex 调用模型服务。向 Gemini 提供 B 站字幕需要另行确认，旧插件授权不会自动迁移。
+
 ### 网页工具
 
-在普通网页上点击工具栏图标，或用浏览器的「激活该扩展程序」快捷键打开右上角的 Air 面板。再次触发、按 Esc 或点击面板外即可收起。Mac 建议用 Control + Shift + A，Windows 建议用 Alt + Shift + A。键位只在「设置 → 快捷键」中显示。
+在普通网页上点击工具栏图标，或用浏览器的「激活该扩展程序」快捷键打开右上角的 Air 面板。再次触发、按 Esc 或点击面板外即可收起。Mac 建议用 Control + Shift + A，Windows 建议用 Alt + Shift + A。键位只在「设置 → 快捷操作」中显示。
 
 首次打开时，勾选需要的功能后点「完成」。以后点调节图标可重新选择，齿轮打开设置。六项功能初始关闭。启用一个工具后，仍由你决定在哪个页面使用。Air 首页和设置页只提供工具选择。浏览器禁止注入面板时会打开设置。收藏、分组和新标签页原有操作保持不变。
 
@@ -137,6 +157,8 @@ Air 只在本机记一个倍速，所有已授权的网站共用。通过 Air �
 「快捷键」中点击倍速键位后直接按键，Esc 取消。默认数字小键盘 8 加速、2 减速、5 恢复原速。Volair 在浏览器前台长按遥控器上、下键可以沿用这组键位。启用倍速快捷键前，请确认其他扩展没有同时处理同一按键。仅操作弹窗按钮无需启用自动快捷键。焦点在输入区域时不接管。跨域嵌入的播放器需要顶层网站和播放器网站都允许自动快捷键。阅读、大纲、画中画和图片预览可直接用快捷键切换。阅读、大纲和画中画在 Mac 上建议用 Control + Shift 加 R、O、P，在 Windows 上建议用 Alt + Shift 加相同字母。图片预览和配色的快捷键在浏览器中单独分配。配色快捷键在原网页依次切换原始、深色和浅色，在阅读模式中切换深色和浅色。缺少键位或有冲突时，在「设置 → 快捷键 → 在浏览器中设置」中调整。
 
 ### 隔离验收
+
+- 设置下文的 Playwright 和 Chromium 路径后，运行 `node tests/browser/soot.chromium.mjs <LoreLab 组件目录>`。macOS 上可将 `AIR_LORELAB_INSTALLER` 指向 LoreLab 的 `extension/native/install.py`，在隔离的 HOME 内验证原生通信。只使用合成网页、字幕及模型替身。默认单元测试不依赖另一个仓库。
 
 - 构建后运行 `node tests/browser/filter.chromium.mjs`，核对规则编辑、关注保护、动态更新、逐条恢复及过滤和回看的顺序。
 - 构建后运行 `node tests/browser/rewind.chromium.mjs`，用临时配置和合成数据验证 X 首页、搜索页、隐藏记录、导入导出与停用。浏览器环境变量同下。

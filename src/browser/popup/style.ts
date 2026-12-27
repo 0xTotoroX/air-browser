@@ -33,7 +33,7 @@ export const panelStyle = `
 }
 header,nav,.choice,.media,.stepper { display:flex; align-items:center; }
 header { justify-content:space-between; padding:0 1px 12px 4px; }
-.brand { font:italic 700 27px/1 Georgia,"Times New Roman",serif; letter-spacing:-1.5px; }
+.brand { display:inline-flex; align-items:center; gap:7px; font:italic 700 27px/1 Georgia,"Times New Roman",serif; letter-spacing:-1.5px; }
 svg { display:block; flex:none; width:19px; height:19px; fill:none; stroke:currentColor;
   stroke-linecap:round; stroke-linejoin:round; stroke-width:1.65; }
 button,input { cursor:pointer; color:inherit; font:inherit; margin:0; }
@@ -50,6 +50,14 @@ button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outl
 nav { gap:7px; }
 nav button { width:32px; min-height:32px; padding:0; color:var(--muted); }
 nav svg { width:17px; height:17px; }
+.soot-tools { padding:6px 0; margin-bottom:6px; border-bottom:1px solid var(--line) }
+.soot-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
+.soot-actions button { min-height:34px; font-size:14px; background:var(--key) }
+.soot-actions button:first-child { color:var(--accent); font-weight:600 }
+.soot-actions button:last-child:nth-child(odd) { grid-column:1/-1 }
+.soot-site { display:flex; min-height:38px; align-items:center; justify-content:space-between; gap:8px; padding:5px; cursor:pointer }
+.soot-site .switch { flex-shrink:0 }
+@media(max-width:255px){.soot-actions {grid-template-columns:1fr}}
 .actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); gap:8px; }
 .actions button { position:relative; flex-direction:column; padding:11px 3px 10px; border-radius:12px; }
 .actions svg { width:21px; height:21px; }

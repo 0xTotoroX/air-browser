@@ -1,5 +1,5 @@
 // [INPUT] 本机功能开关、当前站点与浏览器许可
-// [OUTPUT] 独立的同站分组和休眠设置、排版预览、快捷键录入、网站增强与授权管理
+// [OUTPUT] 标签页、排版、快捷操作、网站增强、LoreLab 与授权设置
 // [ROLE] 扩展选项页。与首页收藏和用户真实网页分别运行
 // [PROTOCOL] 切换页面或操作过快时，迟到的结果不能覆盖当前值
 import {
@@ -10,6 +10,8 @@ import { everywhere, revoke, setScope, syncPages } from "../core/sites";
 import { actions, combo, speedKeys, validKeys, type SpeedCommand } from "../core/shortcuts";
 import { button, dismiss, el, icon, showError, text, toggle, type Icon } from "../ui/controls";
 import { preferences, setPreference, type Preferences } from "../tabs/preferences";
+import {mascotSettings} from "../mascot/options";
+import {summarySettings} from "../soot/options";
 import { enhancements } from "./enhancements";
 import { network } from "./network";
 import { rtcKey, watchRTC } from "../privacy/webrtc";
@@ -19,7 +21,7 @@ import { healthKey, verifierEnabled } from "../tabs/saved-groups";
 const heading = document.querySelector("h1")!;
 const panel = document.querySelector<HTMLElement>("#panel")!;
 const nav = document.querySelector("nav")!;
-const pages = { modules:"功能模块", font:"阅读排版", keys:"快捷键", sites:"网站权限", privacy:"网络与隐私", enhancements:"网站增强" };
+const pages = { modules:"功能模块", font:"阅读排版", keys:"快捷操作", sites:"网站权限", privacy:"网络与隐私", enhancements:"网站增强", summary:"LoreLab" };
 type Section = keyof typeof pages;
 const activeSite = sitePattern(new URL(location.href).searchParams.get("site") ?? undefined);
 const sections = (Object.keys(pages) as Section[]).filter(name => name!=="font" || features.includes("reader"));
@@ -112,6 +114,7 @@ function modules(tabs:Preferences, checkFailed:boolean) {
     line.append(input);
     panel.append(line);
   }
+  const quick=row("小煤球快捷操作","keys");quick.append(link("设置","keys"));panel.append(quick);
   tabSwitch("enabled","标签页管理","tabs");
   if (tabs.enabled) {
     tabSwitch("group","同站 3 页自动分组");
@@ -207,6 +210,9 @@ function record(control:HTMLButtonElement, action:SpeedCommand) {
 }
 
 async function shortcuts(seq:number) {
+  const dock=await mascotSettings(row,commit,activeSite);
+  if(seq!==revision)return;
+  panel.append(dock);
   if (features.includes("speed")) {
     const captions = {increase:"增加 0.5 倍速",decrease:"降低 0.5 倍速",reset:"恢复 1 倍速"};
     panel.append(text("h2","视频倍速"));
@@ -224,12 +230,13 @@ async function shortcuts(seq:number) {
     panel.append(reset,link("设置网站权限","sites"));
   }
   const shortcuts = await chrome.commands.getAll();
-  const commands = ["_execute_action", ...features].flatMap(id => shortcuts.filter(c => c.name === id));
+  const commands = ["_execute_action", ...features,"summarize-current-video"].flatMap(id => shortcuts.filter(c => c.name === id));
   if (!commands.length || seq !== revision) return;
   panel.append(text("h2","浏览器快捷键"));
   for (const command of commands) {
-    const line = row(command.name === "_execute_action" ? "打开 Air" : names[command.name as FeatureID]);
-    line.append(text("span",command.shortcut || "未设置","shortcut"));
+    const line = row(command.name === "_execute_action" ? "打开 Air" : command.name==="summarize-current-video"?"LoreLab 总结":names[command.name as FeatureID]);
+    const fallback=command.name==="summarize-current-video"?(navigator.platform.startsWith("Mac")?"⌥ ⇧ Y（网页内）":"Alt + Shift + Y（网页内）"):"未设置";
+    line.append(text("span",command.shortcut || fallback,"shortcut"));
     panel.append(line);
   }
   const buttonOpen = button("在浏览器中设置",undefined,"在浏览器中设置");
@@ -333,6 +340,7 @@ async function draw() {
   try {
     const [fresh,tabs,health] = await Promise.all([readAll(),preferences(),
       section==="modules" && verifierEnabled() ? chrome.storage.local.get(healthKey) : undefined]);
+    const summary=section==="summary"?await summarySettings(row,commit):null;
     const websites=section==="enhancements" ? await enhancements(row,commit) : null;
     const privacy = section==="privacy" ? await network(activeSite,row,commit) : null;
     if (seq !== revision) return;
@@ -346,6 +354,7 @@ async function draw() {
     panel.replaceChildren();
     if (privacy) panel.append(privacy);
     if (websites) panel.append(websites);
+    if (summary) panel.append(summary);
     if (section === "modules") modules(tabs,health?.[healthKey]==="unavailable");
     if (section === "font") reader();
     if (section === "keys") await shortcuts(seq);
@@ -360,7 +369,9 @@ async function draw() {
 window.addEventListener("hashchange", () => { dismiss(); void draw(); });
 function refreshPrivacy() { if (location.hash==="#privacy") void draw(); }
 chrome.storage.local.onChanged.addListener(changes=>{
-  if (location.hash==="#enhancements") {
+  if(location.hash==="#summary"){
+    if(Object.keys(changes).some(k=>k==="air.summary.v1"||k.startsWith("lorelab")))void draw();
+  } else if (location.hash==="#enhancements") {
     if (Object.keys(changes).some(k=>k.startsWith("air.web."))) void draw();
   } else if (location.hash!=="#privacy" || changes[rtcKey] || changes[zoneKey]) void draw();
 });

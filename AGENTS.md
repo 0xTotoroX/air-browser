@@ -17,6 +17,9 @@
 | `src/utils.ts` | DOM 操作与排序工具 |
 | [浏览器清单](browser-package.mjs) | 独立入口、可选权限、安装文件与旧文件清理清单 |
 | `src/browser/ui/iris.mjs` | 仅浏览器 Air 使用的鸢尾紫色板，Obsidian 不依赖这个文件 |
+| [Air 吉祥物](src/browser/mascot/AGENTS.md) · [素材](assets/icons/) | 产品图标、独立的网页快捷入口、位置与主次动作 |
+| [LoreLab 接口](src/browser/soot/AGENTS.md) · [离线组件](lorelab-package.mjs) | 可选总结服务、工具栏动作、侧栏与授权，处理逻辑归 LoreLab |
+| [权限回读](src/browser/core/grant.ts) | 在明确的开启动作中核对授权，未确认及时退出，不影响其他工具 |
 | [浏览器工具](README.md#网页工具) · `src/browser/core/` | settings.ts 管理逐项配置和写入锁，shortcuts.ts 处理键码与输入保护，sites.ts 管理授权。dispatch.ts 只操作已核对的标签和文档，page.ts 在隔离环境控制每个功能的挂载、取消和清理 |
 | [网站增强](README.md#网站增强) · [配置](src/browser/enhancements/config.ts)、[后台](src/browser/enhancements/background.ts)、[设置页](src/browser/options/enhancements.ts) | 每站独立保存和申请权限。后台只接受设置页的单项写入，管理登记、补装和撤销。入口随 [浏览器清单](browser-package.mjs) 打包 |
 | [X 本地过滤](README.md#x-本地智能过滤) · [规则](src/browser/xtools/rules.ts) · [应用](src/browser/xtools/filter.ts) · [设置](src/browser/xtools/preferences.ts) | 个人规则和可见特征匹配，折叠先于回看。filters.html 和 filters.css 承载试算与个人设置导入。用 [离线规则](browser-filter.test.ts) 和 [隔离宿主](tests/browser/filter.chromium.mjs) 验证 |

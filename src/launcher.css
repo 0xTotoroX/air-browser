@@ -15,6 +15,7 @@ body { min-width: 0; }
   font-size: clamp(.9375rem, calc(.58rem + .5vw), 1.5rem);
 }
 header { min-height: 2.4em; display: flex; align-items: center; justify-content: space-between; gap: 1.25em; margin-bottom: clamp(1.4em, 3.8vh, 2.8em); }
+.air-wordmark::before { content:""; display:inline-block; width:1.05em; height:1.05em; background:center/contain no-repeat url("icons/soot.png"); vertical-align:bottom; margin-right:.26em; }
 .air-wordmark {
   font: italic 700 2.0125em/1 Georgia, "Times New Roman", serif;
   letter-spacing: -.068em;

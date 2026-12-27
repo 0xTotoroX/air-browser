@@ -1,0 +1,30 @@
+<div id="dock-layer">
+<aside id="floating-dock" data-expanded="false" aria-label="Air 快捷操作">
+  <div class="dock-pill">
+    <div class="dock-liquid" aria-hidden="true">
+      <span class="dock-drop dock-drop-far"></span>
+      <span class="dock-drop"></span>
+    </div>
+    <button id="dock-trigger" type="button" aria-label="网页工具" aria-expanded="false" aria-controls="dock-bar">
+      <span class="mascot" aria-hidden="true">
+        <img data-soot-mark alt="" draggable="false"/>
+        <span class="eye"></span><span class="eye"></span>
+      </span>
+    </button>
+    <div id="dock-bar" class="dock-bar" inert>
+      <div class="dock-commands">
+        <button id="more-btn" class="dock-action" type="button" aria-label="更多操作" aria-controls="dock-more" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="more-dots" stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/>
+            <path class="more-close" d="m6 6 12 12M6 18 18 6"/>
+          </svg>
+        </button>
+        <button id="secondary" type="button" class="dock-action"></button>
+      </div>
+    </div>
+    <div id="dock-more" role="group" aria-label="更多操作" hidden></div>
+    <span id="dock-tip" aria-hidden="true" hidden></span>
+  </div>
+  <span id="dock-notice" role="status" hidden></span>
+</aside>
+</div>

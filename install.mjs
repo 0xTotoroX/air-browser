@@ -1,10 +1,11 @@
-// [INPUT] 浏览器构建目录、安装位置与可选的收藏快照和 ego 配置
+// [INPUT] 浏览器构建目录、安装位置与可选收藏快照、LoreLab 组件和 ego 配置
 // [OUTPUT] 保留扩展身份、个人收藏和排序的安装目录
 // [ROLE] 升级前备份受影响文件，失败时恢复
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { prepareLoreLab } from "./lorelab-package.mjs";
 import { browserFiles, retiredFiles } from "./browser-package.mjs";
 import { prepareGroupCheck, executable as groupChecker } from "./native-groups/install.mjs";
 
@@ -14,14 +15,17 @@ const refreshBrowser = args.includes("--upgrade");
 const egoIndex = args.indexOf("--ego-profile");
 const egoProfile = egoIndex < 0 ? undefined : args[egoIndex + 1];
 const removeCheck = args.includes("--remove-group-check");
+const loreIndex=args.indexOf("--lorelab");
+const loreBundle=loreIndex<0?undefined:args[loreIndex+1];
 const snapshotIndex = args.indexOf("--snapshot");
 const snapshotPath = snapshotIndex < 0 ? undefined : args[snapshotIndex + 1];
 if (target !== "browser" || !directory
+    || (loreIndex >= 0 && (!loreBundle || loreBundle.startsWith("--")))
     || (snapshotIndex >= 0 && !snapshotPath)
     || (egoIndex >= 0 && (!refreshBrowser || !egoProfile || snapshotPath))
     || (removeCheck && !egoProfile)
-    || args.length !== Number(refreshBrowser) + (snapshotPath ? 2 : 0) + (egoProfile ? 2 : 0) + Number(removeCheck)) {
-  throw new Error("用法：node install.mjs browser <扩展目录> [--upgrade] [--snapshot <Air 导出.json>] [--ego-profile <配置名> [--remove-group-check]]");
+    || args.length !== Number(refreshBrowser) + (loreBundle ? 2 : 0) + (snapshotPath ? 2 : 0) + (egoProfile ? 2 : 0) + Number(removeCheck)) {
+  throw new Error("用法：node install.mjs browser <扩展目录> [--upgrade] [--lorelab <可信的 LoreLab 组件目录>] [--snapshot <Air 导出.json>] [--ego-profile <配置名> [--remove-group-check]]");
 }
 
 function readJSON(file) {
@@ -78,6 +82,7 @@ function installBrowser(source, destination) {
     changes.set(manifest, JSON.stringify(nextManifest, null, 2) + "\n");
   }
   prepareGroupCheck(changes,destination,installed,egoProfile,removeCheck);
+  prepareLoreLab(changes,destination,installed,loreBundle);
   return changes;
 }
 

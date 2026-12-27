@@ -13,6 +13,7 @@ export const featureIDs = modules.filter(id =>
   fs.existsSync(path.join(import.meta.dirname, "src/browser/features", id, "index.ts")));
 export const browserScripts = {
   "newtab.js": "ext-entry.ts",
+  "mascot.js": "browser/mascot/index.ts",
   "popup.js": "browser/popup/index.ts",
   "options.js": "browser/options/index.ts",
   "background.js": "browser/background.ts",
@@ -28,6 +29,7 @@ export const browserScripts = {
   ...(featureIDs.includes("image-preview") ? { "hover.js": "browser/entries/hover.ts" } : {}),
 };
 export const browserStatic = {
+  "../LICENSES/LoreLab-Air-MIT.txt":"LICENSES/LoreLab-Air-MIT.txt",
   "browser/xtools/filters.html": "filters.html",
   "browser/xtools/filters.css": "filters.css",
   "browser/xtools/rewind.html": "rewind.html",
@@ -37,7 +39,7 @@ export const browserStatic = {
   "browser/ui/tools.css": "tools.css",
 };
 export const browserFiles = [
-  ...zoneNames.map(zoneFile), ...Object.keys(browserScripts), ...Object.values(browserStatic), ...Object.values(icons), "manifest.json",
+  ...zoneNames.map(zoneFile), ...Object.keys(browserScripts), ...Object.values(browserStatic), ...Object.values(icons), "icons/soot.png", "manifest.json",
 ];
 
 // 仅允许清理由本构建器负责的已退役文件，绝不根据目标目录内容猜测。

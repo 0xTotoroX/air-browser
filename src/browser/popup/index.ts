@@ -1,5 +1,5 @@
 // [INPUT] 用户主动触发的工具栏动作、当前文档、独立工具设置和播放器回读
-// [OUTPUT] 在页面顶层切换一个圆角面板，只有可信按键和点击能发出操作
+// [OUTPUT] 网页工具、本站小煤球显示及可选的 LoreLab 动作，仅受理真实交互
 // [ROLE] 普通网页按需注入，Air 自己的页面只在收到本标签的激活消息时显示
 // [PROTOCOL] 关闭后解除所有监听。面板外的点击交还网页，旧面板的结果不能更新新面板
 import { features, names, pageColors, themes, storageKey, parse, read, readAll, type FeatureID, type Settings } from "../core/settings";
@@ -11,8 +11,12 @@ import { button, el, icon, text, toggle } from "../ui/controls";
 import type { PanelRequest, PanelResult } from "./bridge";
 import { pictureControls } from "./picture";
 import { placePanel } from "./position";
+import { bundled,pageURL,parseSoot,sootKey } from "../soot/config";
+import {hiddenKey,mascotKey,parseMascot} from "../mascot/actions";
+import {summaryTools} from "../soot/toolbar";
 import { panelStyle } from "./style";
 
+declare const AIR_MASCOT_IMAGE:string;
 const ownPage = location.protocol === "chrome-extension:";
 type ViewID = "reader" | "outline" | "image-preview";
 
@@ -39,11 +43,14 @@ function mount(scope:AbortController) {
   const finish = button("完成选择",undefined,"完成");
   finish.className = "finish";
   notice.hidden = finish.hidden = true;
-  panel.append(el("header",{},[text("span","Air","brand"),nav]),tools,notice,finish);
+  const brand=text("span","Air","brand");
+  brand.prepend(el("img",{attrs:{src:AIR_MASCOT_IMAGE,alt:"",width:"28",height:"28"}}));
+  panel.append(el("header",{},[brand,nav]),tools,notice,finish);
   root.append(panel);
 
   let config:Settings;
   let editing = ownPage;
+  let summaryEnabled = false;
   let busy = false;
   let revision = 0;
   let media:PanelResult["video"];
@@ -82,7 +89,7 @@ function mount(scope:AbortController) {
         } finally {
           control.disabled = false;
           if (focused && root.activeElement === panel) control.focus({preventScroll:true});
-          finish.hidden = !tools.querySelector("input:checked");
+          finish.hidden = !summaryEnabled && !tools.querySelector("input:checked");
           finish.disabled = !!tools.querySelector("input:disabled");
         }
       };
@@ -278,16 +285,41 @@ function mount(scope:AbortController) {
     notice.hidden = true;
     picture();
     media = mediaBox = undefined;
-    const settings = await readAll();
+    const siteKey=hiddenKey(location.origin);
+    const [settings,summary]=await Promise.all([readAll(),
+      !ownPage&&!chrome.extension.inIncognitoContext
+        ? chrome.storage.local.get([sootKey,siteKey,mascotKey]) : undefined]);
+    const soot=parseSoot(summary?.[sootKey]);
+    soot.enabled=soot.enabled&&bundled()&&!!pageURL(location.href);
+    const mascot=parseMascot(summary?.[mascotKey]);
+    summaryEnabled=soot.enabled||mascot.enabled;
     if (signal.aborted || seq !== revision) return;
     config = settings;
     finish.hidden = true;
     tools.replaceChildren();
     panel.focus({preventScroll:true});
     const available = features.filter(id=>config[id].enabled);
-    manage.hidden = !available.length || editing;
-    if (!available.length || editing) return selection();
+    manage.hidden = (!available.length&&!summaryEnabled) || editing;
+    if (editing || !available.length&&!summaryEnabled) {
+      selection();
+      if (summaryEnabled)finish.hidden=false;
+      return;
+    }
+    if (soot.enabled) tools.append(summaryTools(soot.local,close,showError));
     tools.setAttribute("aria-label","网页工具");
+    if(mascot.enabled){
+      const input=toggle("在本站显示小煤球",summary?.[siteKey]!==true);
+      input.onchange=async event=>{
+        if(!event.isTrusted||input.disabled)return;
+        input.disabled=true;
+        try{
+          if(input.checked)await chrome.storage.local.remove(siteKey);
+          else await chrome.storage.local.set({[siteKey]:true});
+          input.checked=!(await chrome.storage.local.get(siteKey))[siteKey];
+        }catch(error){input.checked=!input.checked;showError(error)}finally{input.disabled=false}
+      };
+      tools.append(el("label",{className:"soot-site"},[text("span","在本站显示小煤球"),input]));
+    }
     const actions = el("div",{className:"actions"});
     for (const id of available) {
       if (id !== "speed" && id !== "pip" && id !== "color") actions.append(toolButton(id,!!page.active[id]));
@@ -367,6 +399,7 @@ function mount(scope:AbortController) {
     displayMedia(msg.video);
   };
   const onScheme=(changes:Record<string,chrome.storage.StorageChange>)=>{
+    if (changes[sootKey]||changes[mascotKey])return close();
     if (editing || signal.aborted) return;
     const changed=changes[storageKey("color")];
     const color=changed && parse("color",changed.newValue);
