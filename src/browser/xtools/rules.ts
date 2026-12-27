@@ -1,7 +1,10 @@
-// [INPUT] 用户的本地规则、可见推文和同一页面内的重复文本
+// [INPUT] 个人规则、公开资料、已关注关系、内容和账号分析
 // [OUTPUT] 已验证的设置、内容匹配结果和可解释的折叠理由
 // [ROLE] 不联网，不读取账号私有数据，不执行 X 的屏蔽操作
 import type { Tweet } from "./model";
+import { normalized, contentSignal } from "./language";
+import { matchAccount, parseConditions, suggestedRule, type AccountRule, type Facts } from "./account";
+export { normalized } from "./language";
 
 export const ruleKey = "air.x.filter.rules.v1";
 export const statsKey = "air.x.filter.counts.v1";
@@ -13,6 +16,8 @@ export const reasons = [
   "疑似虚假赠送",
   "重复灌水",
   "疑似批量回复",
+  "账号条件",
+  "疑似 AI 回复",
 ] as const;
 export type Reason = (typeof reasons)[number];
 export const switches = {
@@ -20,20 +25,38 @@ export const switches = {
   replies: "推文下的回复",
   search: "搜索结果",
   protect: "保护已关注账号",
+  remember: "记住页面确认的关注关系",
+  quotes: "关键词也检查引用内容",
+  accounts: "检查账号资料",
+  ai: "分析公开回复习惯",
+  foldAI: "自动折叠高度疑似 AI 的回复",
   bait: "识别色情引流",
   scams: "识别虚假赠送",
-  repeats: "折叠重复灌水",
+  repeats: "识别重复与相似回复",
   robots: "识别疑似批量回复",
   clean: "复制选中的推文链接时去掉追踪参数",
 };
 export const lists = { words: "关键词", blocked: "过滤账号", allowed: "始终显示", patterns: "正则表达式" };
 export type Lists = keyof typeof lists;
-export type Rules = Record<keyof typeof switches, boolean> & Record<Lists, string[]>;
+export const modes = { mark: "仅标记", fold: "自动折叠", manual: "手动屏蔽" } as const;
+export type Mode = keyof typeof modes;
+export type Rules = Record<keyof typeof switches, boolean> &
+  Record<Lists, string[]> & {
+    mode: Mode;
+    conditions: AccountRule[];
+  };
 export const defaults: Rules = {
   home: true,
   replies: true,
   search: false,
   protect: true,
+  remember: true,
+  quotes: false,
+  accounts: true,
+  conditions: [suggestedRule],
+  ai: true,
+  foldAI: false,
+  mode: "fold",
   bait: true,
   scams: true,
   repeats: true,
@@ -49,91 +72,6 @@ export function scope(path: string): "home" | "replies" | "search" | undefined {
   if (path === "/search") return "search";
   if (/^\/(?:\w+|i\/web)\/status\/\d+\/?$/.test(path)) return "replies";
 }
-const variants: Record<string, string> = {
-  廣: "广",
-  發: "发",
-  紅: "红",
-  幣: "币",
-  錢: "钱",
-  領: "领",
-  獎: "奖",
-  處: "处",
-  區: "区",
-  網: "网",
-  賺: "赚",
-  號: "号",
-  詐: "诈",
-  騙: "骗",
-  聯: "联",
-  絡: "络",
-  換: "换",
-  開: "开",
-  頻: "频",
-  視: "视",
-  鏈: "链",
-  點: "点",
-  電: "电",
-  報: "报",
-  贈: "赠",
-  禮: "礼",
-  認: "认",
-  證: "证",
-  買: "买",
-  賣: "卖",
-  約: "约",
-  線: "线",
-  頁: "页",
-  國: "国",
-  關: "关",
-  鍵: "键",
-  說: "说",
-  賬: "账",
-  戶: "户",
-  會: "会",
-  員: "员",
-  戲: "戏",
-  遊: "游",
-  進: "进",
-  個: "个",
-  機: "机",
-  資: "资",
-  詞: "词",
-  軟: "软",
-  體: "体",
-  風: "风",
-  華: "华",
-  時: "时",
-  優: "优",
-  碼: "码",
-  氣: "气",
-  價: "价",
-  無: "无",
-  見: "见",
-  濾: "滤",
-  過: "过",
-  費: "费",
-  歡: "欢",
-  車: "车",
-  後: "后",
-  聞: "闻",
-  賭: "赌",
-  與: "与",
-  眾: "众",
-  學: "学",
-  給: "给",
-  財: "财",
-  務: "务",
-  幫: "帮",
-  誘: "诱",
-};
-export function normalized(value: string) {
-  return value
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[\p{Cf}\p{P}\p{Z}\p{M}\s]/gu, "")
-    .replace(/[\u3400-\u9fff]/g, (ch) => variants[ch] ?? ch);
-}
-
 // 限制为无分组、无回溯引用、每行至多一个量词的短表达式，拒绝空匹配。
 export function expression(s: string) {
   if (s.length > 96 || /[(){}]|\\(?:[1-9]|k)/.test(s) || (s.match(/[+*?]/g)?.length ?? 0) > 1)
@@ -170,6 +108,12 @@ export function entries(type: Lists, values: unknown) {
 export function parseRules(value: unknown): Rules {
   const input = value as Partial<Rules> | null;
   const rules = { ...defaults };
+  if (input?.mode !== undefined) {
+    if (typeof input.mode !== "string" || !Object.hasOwn(modes, input.mode))
+      throw Error("无法识别的过滤方式");
+    rules.mode = input.mode;
+  }
+  rules.conditions = parseConditions(input?.conditions ?? defaults.conditions);
   for (const key of Object.keys(switches) as (keyof typeof switches)[]) {
     if (typeof input?.[key] === "boolean") rules[key] = input[key]!;
   }
@@ -194,6 +138,18 @@ export function importRules(source: unknown, current: Rules) {
   const add = parseRules(incoming);
   const merged = { ...current };
   for (const key of Object.keys(lists) as Lists[]) merged[key] = entries(key, [...current[key], ...add[key]]);
+  if (raw.format === "air-x-rules" && raw.rules?.conditions !== undefined) {
+    const seen = new Set(current.conditions.map((row) => JSON.stringify(row)));
+    merged.conditions = parseConditions([
+      ...current.conditions,
+      ...add.conditions.filter((row) => {
+        const value = JSON.stringify(row);
+        if (seen.has(value)) return false;
+        seen.add(value);
+        return true;
+      }),
+    ]);
+  }
   return merged;
 }
 export function cleanStatusLink(value: string) {
@@ -216,7 +172,19 @@ export function cleanStatusLink(value: string) {
     }
   return changed ? url.href : value;
 }
-export type Context = { followed?: boolean; duplicate?: boolean; reply?: boolean };
+export type Context = {
+  followed?: boolean;
+  duplicate?: boolean;
+  reply?: boolean;
+  facts?: Facts;
+  suspect?: boolean;
+};
+export function disposition(rules: Rules, reason: Reason, strongAI = false) {
+  if (reason === "指定账号") return "fold";
+  if (rules.mode !== "fold") return "mark";
+  if (reason === "疑似 AI 回复" && !(rules.foldAI && strongAI)) return "mark";
+  return "fold";
+}
 export function compileRules(rules: Rules) {
   const allowed = new Set(rules.allowed),
     blocked = new Set(rules.blocked);
@@ -224,29 +192,24 @@ export function compileRules(rules: Rules) {
   const regexps = rules.patterns.map(expression);
   return (t: Pick<Tweet, "handle" | "text" | "name" | "quote">, ctx: Context = {}): Reason | undefined => {
     const user = t.handle.toLowerCase();
-    if (allowed.has(user) || (rules.protect && ctx.followed)) return;
+    if (ctx.facts?.self || allowed.has(user) || (rules.protect && (ctx.followed || ctx.facts?.followed)))
+      return;
     if (blocked.has(user)) return "指定账号";
+    if (rules.mode === "manual") return;
     const body = normalized(t.text);
     if (words.length) {
-      const fields = [body, normalized(t.name), normalized(user), normalized(t.quote)];
+      const fields = [body, normalized(t.name), normalized(user), rules.quotes ? normalized(t.quote) : ""];
       if (words.some((word) => fields.some((field) => field.includes(word)))) return "关键词";
     }
     if (regexps.some((re) => re.test(t.text.slice(0, 2048)))) return "正则表达式";
+    const signal = contentSignal(t.text, ctx.facts?.bio ?? "", rules.bait, rules.scams);
+    if (signal) return signal;
+    if (rules.accounts && ctx.facts && matchAccount(ctx.facts, rules.conditions)) return "账号条件";
+    if (rules.ai && ctx.reply && ctx.suspect) return "疑似 AI 回复";
     if (
-      rules.bait &&
-      /同城约|私密视频|裸聊|成人资源|看片福利|约炮/.test(body) &&
-      /加微|私信我|看主页|点主页|进群|电报群|联系我|加我|telegram|tme\w+/.test(body)
+      rules.repeats &&
+      (ctx.duplicate || (/(.{2,18})\1{4,}/u.test(body.slice(0, 1024)) && body.length >= 18))
     )
-      return "疑似引流";
-    if (
-      rules.scams &&
-      /空投|usdt|比特币|btc|airdrop|solana|以太坊/.test(body) &&
-      /授权钱包|领取奖励|领币|助记词|私钥|seedphrase|connectwallet|链接钱包|连接钱包/.test(body) &&
-      /免费|限时|送出|领取|立即|claim|giveaway|中奖|奖励|翻倍|https?/.test(body) &&
-      !/警惕|骗局|谨防|提醒|防骗|不要|切勿|风险|beware|warning|never/.test(body)
-    )
-      return "疑似虚假赠送";
-    if (rules.repeats && (ctx.duplicate || (/(.{2,18})\1{4,}/u.test(body.slice(0, 1024)) && body.length >= 18)))
       return "重复灌水";
     if (rules.robots && ctx.reply && /\d{6,}$/.test(user)) {
       const short = body.length > 0 && body.length < 48;

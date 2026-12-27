@@ -1,5 +1,5 @@
 // [INPUT] 悬浮开关、页面授权和已登记的 Air 工具
-// [OUTPUT] 独立于 LoreLab 的顶层小煤球脚本、已打开页面补装及快捷动作
+// [OUTPUT] 顶层小煤球脚本与动作分派，按文档转交 X 账号分析
 // [ROLE] 仅处理本扩展顶层文档的可信请求，沿用原工具的启用和文档校验
 import { allSites, readAll, sitePattern } from "../core/settings";
 import { snapshot, runCommand, selectColor } from "../core/dispatch";
@@ -13,6 +13,8 @@ import {
   parseMascot,
   type Mascot,
 } from "./actions";
+import { catalog, readSite } from "../enhancements/config";
+import { inspectable } from "../xtools/profile";
 import { readSoot } from "../soot/config";
 const ids = [mascotScript];
 async function register(on: boolean) {
@@ -81,6 +83,21 @@ async function run(id: unknown, sender: chrome.runtime.MessageSender) {
   const hidden = hiddenKey(new URL(sender.url!).origin);
   const data = await chrome.storage.local.get([mascotKey, hidden]);
   if (!parseMascot(data[mascotKey]).enabled || data[hidden] === true) throw Error("已关闭悬浮入口");
+  if (id === "x-account") {
+    const url = new URL(sender.url!);
+    if (
+      url.protocol !== "https:" ||
+      !catalog.x.hosts.includes(url.hostname) ||
+      !inspectable(url.pathname) ||
+      !(await readSite("x")).enabled
+    )
+      throw Error("请在已启用增强的 X 账号页打开");
+    if (
+      !(await chrome.tabs.sendMessage(tab.id, { type: "air.x.inspect" }, { documentId }).catch(() => false))
+    )
+      throw Error("未找到账号，请刷新 X 页面");
+    return;
+  }
   const choices = available(await readAll(), await readSoot());
   if (!choices.includes(id)) throw Error("请先开启这个工具");
   const state = await snapshot(tab.id, id === "pip");

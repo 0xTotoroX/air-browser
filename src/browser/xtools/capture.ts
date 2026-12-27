@@ -1,15 +1,15 @@
-// [INPUT] X 新旧布局、可见区域、独立的回看和本地过滤选项
-// [OUTPUT] 仅发送可见的普通推文，导航栏按钮和按键打开本地回看
+// [INPUT] X 新旧布局、可见区域、回看与本地过滤选项、手动账号分析
+// [OUTPUT] 按需观察公开推文和账号，先过滤，再记录可见推文
 // [ROLE] 监听可见文档，切换路由、停用或重载后撤销观察与入口
 import { key, parseSite } from "../enhancements/config";
 import { folds } from "./filter";
 import { ruleKey, parseRules, scope, type Rules } from "./rules";
 import { tweet, type Tweet } from "./model";
 
-const posts = 'article[data-testid="tweet"],article:has([data-engagement-action]),[role="article"][data-href]';
+import { posts, quoteFrame } from "./profile";
+import { followKey } from "./protection";
 const excluded =
   '[data-testid="placementTracking"],[data-promoted="true"],[data-testid="promotedTweet"],[data-fs-hidden-tweet],[data-fs-custom-fold="1"],[hidden],[aria-hidden="true"]';
-const quoteFrame = 'div[role="link"],[data-slot="embedded-tweet-frame"],[data-testid="quoteTweet"]';
 function content(el: Element | null) {
   if (!el) return "";
   const clone = el.cloneNode(true) as Element;
@@ -77,8 +77,13 @@ export function extract(post: HTMLElement): Tweet | null {
   });
 }
 
-function watch(signal: AbortSignal, record: boolean, active: Map<string, string>, rules?: Rules) {
-  const local = rules ? folds(signal, rules, queue) : null;
+function watch(
+  signal: AbortSignal,
+  record: boolean,
+  active: Map<string, string>,
+  following: unknown,
+  rules?: Rules,
+) {
   const link = document.createElement("button");
   link.type = "button";
   link.dataset.airRewind = "";
@@ -151,9 +156,11 @@ function watch(signal: AbortSignal, record: boolean, active: Map<string, string>
   // 仅失效变动推文的快照。时间栏和页面外更新不应重复解析整条信息流。
   let cache = new WeakMap<HTMLElement, Tweet | null>();
   let dirty = true;
+  const local = folds(signal, rules, queue, following);
+  let profileNeeded = false;
   function observe() {
     const place = scope(route);
-    const needed = (record && route === "/home") || !!(place && rules?.[place]);
+    const needed = profileNeeded || (record && route === "/home") || !!(place && rules?.[place]);
     for (const el of tracked)
       if (!el.isConnected || !needed || !el.matches(posts)) {
         observerView.unobserve(el);
@@ -171,6 +178,16 @@ function watch(signal: AbortSignal, record: boolean, active: Map<string, string>
   }
 
   let route = location.pathname;
+  function mountNavigation() {
+    const home = document.querySelector(
+      'header nav a[href="/home"],[data-rail-overflow] nav a[href="/home"],nav[role="navigation"] a[href="/home"]',
+    );
+    const nav = home?.closest("nav");
+    if (record && nav) {
+      if (!nav.contains(link)) nav.append(link);
+      if (label.hidden !== nav.clientWidth < 158) label.hidden = nav.clientWidth < 158;
+    } else link.remove();
+  }
   function scan() {
     frame = 0;
     if (signal.aborted || document.hidden) return;
@@ -181,30 +198,31 @@ function watch(signal: AbortSignal, record: boolean, active: Map<string, string>
       route = location.pathname;
       cache = new WeakMap();
     }
-    const home = document.querySelector(
-      'header nav a[href="/home"],[data-rail-overflow] nav a[href="/home"],nav[role="navigation"] a[href="/home"]',
-    );
-    const nav = home?.closest("nav");
-    if (record && nav) {
-      if (!nav.contains(link)) nav.append(link);
-      if (label.hidden !== nav.clientWidth < 158) label.hidden = nav.clientWidth < 158;
-    } else link.remove();
+    mountNavigation();
+    const needsProfile = local.profileNeeded(route);
+    if (profileNeeded !== needsProfile) {
+      profileNeeded = needsProfile;
+      dirty = true;
+    }
     if (dirty) {
       dirty = false;
       observe();
     }
 
     function get(el: HTMLElement) {
-      if (el.parentElement?.closest(posts) || el.closest('aside,[role="dialog"],[data-testid="sidebarColumn"]'))
+      if (
+        el.parentElement?.closest(posts) ||
+        el.closest('aside,[role="dialog"],[data-testid="sidebarColumn"]')
+      )
         return null;
       if (!cache.has(el)) cache.set(el, extract(el));
       return cache.get(el)!;
     }
-    local?.update(tracked, get);
+    local.update(tracked, get);
     if (!record || route !== "/home") return;
     const visible = new Set<string>();
     for (const post of inView) {
-      if (local && !local.visible(post)) continue;
+      if (!local.visible(post)) continue;
       if (
         post.parentElement?.closest(posts) ||
         post.closest('aside,[role="dialog"],[data-testid="sidebarColumn"]')
@@ -261,6 +279,15 @@ function watch(signal: AbortSignal, record: boolean, active: Map<string, string>
       "data-fs-hidden-tweet",
       "data-fs-custom-fold",
       "data-following",
+      "data-followers",
+      "data-following-count",
+      "data-joined",
+      "data-verified",
+      "data-bio",
+      "datetime",
+      "data-parent-id",
+      "data-reply-to",
+      "data-profile-handle",
       "data-testid",
       "data-promoted",
       "data-ad-id",
@@ -272,9 +299,13 @@ function watch(signal: AbortSignal, record: boolean, active: Map<string, string>
   document.addEventListener("visibilitychange", queue, { signal });
   window.addEventListener("resize", queue, { signal });
   window.addEventListener("popstate", queue, { signal });
-  (window as Window & { navigation?: EventTarget }).navigation?.addEventListener("currententrychange", queue, {
-    signal,
-  });
+  (window as Window & { navigation?: EventTarget }).navigation?.addEventListener(
+    "currententrychange",
+    queue,
+    {
+      signal,
+    },
+  );
   signal.addEventListener(
     "abort",
     () => {
@@ -285,7 +316,9 @@ function watch(signal: AbortSignal, record: boolean, active: Map<string, string>
     },
     { once: true },
   );
+  mountNavigation();
   queue();
+  return local;
 }
 
 export function timelineTools(signal: AbortSignal) {
@@ -293,11 +326,12 @@ export function timelineTools(signal: AbortSignal) {
   const active = new Map<string, string>();
   const configKey = key("x");
   let current: AbortController | undefined;
+  let local: ReturnType<typeof watch> | undefined;
   let rev = 0,
     prior = "";
   async function sync() {
     const token = ++rev;
-    const data = await chrome.storage.local.get([configKey, ruleKey]);
+    const data = await chrome.storage.local.get([configKey, ruleKey, followKey]);
     if (token !== rev || signal.aborted) return;
     const x = parseSite("x", data[configKey]);
     const record = x.enabled && x.record;
@@ -309,14 +343,15 @@ export function timelineTools(signal: AbortSignal) {
         console.warn("Air 未应用无效的本地过滤规则");
       }
     }
-    const next = JSON.stringify({ record, rules });
+    const next = JSON.stringify({ enabled: x.enabled, record, rules });
     if (next === prior) return;
     prior = next;
     current?.abort();
     if (!record) active.clear();
-    if (record || rules) {
+    local = undefined;
+    if (x.enabled) {
       current = new AbortController();
-      watch(current.signal, record, active, rules);
+      local = watch(current.signal, record, active, data[followKey], rules);
     }
   }
   const refresh = () =>
@@ -326,6 +361,7 @@ export function timelineTools(signal: AbortSignal) {
     });
   const changed = (changes: Record<string, chrome.storage.StorageChange>) => {
     if (changes[configKey] || changes[ruleKey]) refresh();
+    if (changes[followKey]) local?.followed(changes[followKey].newValue);
   };
   chrome.storage.local.onChanged.addListener(changed);
   signal.addEventListener(

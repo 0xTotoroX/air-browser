@@ -1,9 +1,12 @@
-// [INPUT] 已启用的本地规则、当前页面的顶层推文与可见的关注标志
-// [OUTPUT] 可逐条或整页撤回的折叠提示和匿名分类计数
+// [INPUT] 本地规则、顶层推文、保护名单与账号分析
+// [OUTPUT] 只标记、自动折叠与手动屏蔽，先于回看处理可见性
 // [ROLE] 在记录浏览历史前决定推文是否可见，退出页面时清除全部临时标记
 import type { Tweet } from "./model";
-import { cleanStatusLink, compileRules, normalized, scope, type Reason, type Rules } from "./rules";
+import { cleanStatusLink, compileRules, disposition, scope, type Reason, type Rules } from "./rules";
 
+import { recentTexts } from "./language";
+import { review } from "./review";
+import { profileOf, type ContextPost } from "./profile";
 type Fold = {
   id: string;
   reason: Reason;
@@ -12,14 +15,6 @@ type Fold = {
   toggle: HTMLButtonElement;
 };
 const mark = "data-air-x-folded";
-function followed(post: HTMLElement) {
-  if (post.dataset.following === "true") return true;
-  return [
-    ...post.querySelectorAll(
-      '[data-following=true],[data-testid$="-unfollow"],button[aria-label="已关注"],button[aria-label="Following"]',
-    ),
-  ].some((el) => !el.closest('div[role="link"],[data-slot="embedded-tweet-frame"],[data-testid="quoteTweet"]'));
-}
 function copyLink(event: ClipboardEvent) {
   if (
     !event.isTrusted ||
@@ -36,8 +31,10 @@ function copyLink(event: ClipboardEvent) {
     event.preventDefault();
   }
 }
-export function folds(signal: AbortSignal, rules: Rules, queue: () => void) {
-  const match = compileRules(rules);
+export function folds(signal: AbortSignal, rules: Rules | undefined, queue: () => void, following: unknown) {
+  const match = rules && compileRules(rules);
+  const info = review(signal, rules, queue);
+  info.followed(following);
   const sheet = new CSSStyleSheet();
   sheet.replaceSync("[" + mark + "]{display:none!important}");
   document.adoptedStyleSheets.push(sheet);
@@ -45,9 +42,8 @@ export function folds(signal: AbortSignal, rules: Rules, queue: () => void) {
     all = false;
   const opened = new Set<string>();
   const counted = new Set<string>();
-  const seen = new Map<string, string>();
+  let seen = recentTexts();
   const bars = new Map<HTMLElement, Fold>();
-  const duplicate = new Set<string>();
 
   function remove(post: HTMLElement) {
     bars.get(post)?.bar.remove();
@@ -58,8 +54,7 @@ export function folds(signal: AbortSignal, rules: Rules, queue: () => void) {
     for (const post of bars.keys()) remove(post);
     opened.clear();
     counted.clear();
-    seen.clear();
-    duplicate.clear();
+    seen = recentTexts();
     all = false;
   }
   function repaint(post: HTMLElement, f: Fold) {
@@ -72,7 +67,7 @@ export function folds(signal: AbortSignal, rules: Rules, queue: () => void) {
     const action = all ? "恢复过滤" : "本页显示全部";
     if (f.toggle.textContent !== action) f.toggle.textContent = action;
   }
-  function create(post: HTMLElement, id: string, reason: Reason) {
+  function create(post: HTMLElement, id: string, reason: Reason, user: string) {
     const bar = document.createElement("div");
     bar.setAttribute("data-air-x-hint", "");
     const root = bar.attachShadow({ mode: "closed" });
@@ -82,7 +77,18 @@ export function folds(signal: AbortSignal, rules: Rules, queue: () => void) {
     const label = document.createElement("button"),
       toggle = document.createElement("button"),
       group = document.createElement("div");
-    group.append(label, toggle);
+    const detail = document.createElement("button");
+    detail.type = "button";
+    detail.textContent = reason === "指定账号" ? "取消屏蔽" : "查看原因";
+    detail.onclick = async (e) => {
+      if (!e.isTrusted || signal.aborted || !bar.isConnected) return;
+      if (reason !== "指定账号") {
+        info.open(user, detail, reason);
+        return;
+      }
+      if (!(await info.edit(user, false).catch(() => false))) detail.textContent = "取消失败，重试";
+    };
+    group.append(label, detail, toggle);
     root.append(style, group);
     label.onclick = (e) => {
       if (!e.isTrusted || all) return;
@@ -100,7 +106,7 @@ export function folds(signal: AbortSignal, rules: Rules, queue: () => void) {
     bars.set(post, fold);
     return fold;
   }
-  if (rules.clean) document.addEventListener("copy", copyLink, { signal });
+  if (rules?.clean) document.addEventListener("copy", copyLink, { signal });
   signal.addEventListener(
     "abort",
     () => {
@@ -111,6 +117,11 @@ export function folds(signal: AbortSignal, rules: Rules, queue: () => void) {
     { once: true },
   );
   return {
+    followed: info.followed,
+    profileNeeded(path: string) {
+      const user = profileOf(path);
+      return !!user && info.wantsProfile(user);
+    },
     update(posts: Iterable<HTMLElement>, get: (el: HTMLElement) => Tweet | null) {
       const route = location.pathname + location.search;
       if (route !== path) {
@@ -119,42 +130,55 @@ export function folds(signal: AbortSignal, rules: Rules, queue: () => void) {
       }
       const section = scope(location.pathname);
       const next = new Set<HTMLElement>(),
+        controls = new Set<HTMLElement>(),
         hits: Partial<Record<Reason, number>> = {};
-      if (section && rules[section]) {
+      const rows: ContextPost[] = [];
+      if ((rules && section && rules[section]) || this.profileNeeded(location.pathname))
         for (const post of posts) {
           const t = get(post);
-          if (!t || (section === "replies" && location.pathname.split("/").filter(Boolean).at(-1) === t.id))
-            continue;
-          const body = rules.repeats ? normalized(t.text).slice(0, 1200) : "";
-          if (body.length >= 18) {
-            const first = seen.get(body);
-            if (first && first !== t.id) duplicate.add(t.id);
-            if (!first) seen.set(body, t.id);
-            if (seen.size > 300) seen.delete(seen.keys().next().value!);
-            if (duplicate.size > 600) duplicate.delete(duplicate.keys().next().value!);
-          }
+          if (t) rows.push({ post, t });
+        }
+      info.prepare(rows, section);
+      if (rules && match && section && rules[section]) {
+        for (const row of rows) {
+          const { post, t } = row;
+          if (section === "replies" && location.pathname.split("/").filter(Boolean).at(-1) === t.id) continue;
+          const user = t.handle.toLowerCase(),
+            facts = info.account(user);
+          const reply = section === "replies";
+          const score = rules.ai ? info.details(user) : undefined;
           const reason = match(t, {
-            followed: followed(post),
-            reply: section === "replies",
-            duplicate: duplicate.has(t.id),
+            facts,
+            reply,
+            suspect: score?.verdict === "suspect_ai",
+            duplicate: rules.repeats && rules.mode !== "manual" && seen(t.id, t.text, reply),
           });
-          if (!reason) continue;
-          next.add(post);
-          let f = bars.get(post);
-          if (f && (f.id !== t.id || f.reason !== reason)) {
-            remove(post);
-            f = undefined;
+          const fold = reason && disposition(rules, reason, score?.strong) === "fold";
+          if (!fold || opened.has(t.id) || all) {
+            controls.add(post);
+            const label = reason === "疑似 AI 回复" ? "疑似 AI · " + score?.score : (reason ?? "");
+            info.decorate(row, fold ? "" : label);
           }
-          f ??= create(post, t.id, reason);
-          if (post.previousSibling !== f.bar) post.before(f.bar);
-          repaint(post, f);
+          if (!reason) continue;
+          if (fold) {
+            next.add(post);
+            let f = bars.get(post);
+            if (f && (f.id !== t.id || f.reason !== reason)) {
+              remove(post);
+              f = undefined;
+            }
+            f ??= create(post, t.id, reason, user);
+            if (post.previousSibling !== f.bar) post.before(f.bar);
+            repaint(post, f);
+          }
           if (!counted.has(t.id)) {
             hits[reason] = (hits[reason] ?? 0) + 1;
             counted.add(t.id);
-            if (counted.size > 2000) counted.delete(counted.keys().next().value!);
+            if (counted.size > 10000) counted.delete(counted.values().next().value!);
           }
         }
       }
+      info.prune(controls);
       for (const post of bars.keys()) if (!next.has(post)) remove(post);
       if (Object.keys(hits).length)
         void chrome.runtime.sendMessage({ type: "air.x.hits", hits }).catch(() => {});

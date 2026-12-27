@@ -1,6 +1,6 @@
 /*
  * [INPUT] Air 明暗配色和开关样式
- * [OUTPUT] 本地范围、规则编辑、试算与统计
+ * [OUTPUT] 范围、处理方式、保护名单、账号条件、试算与统计
  * [ROLE] X 过滤设置页，窄窗单栏
  */
 html {
@@ -167,5 +167,125 @@ footer button {
   }
   footer {
     padding: 12px 0;
+  }
+}
+#modes {
+  display: flex;
+  gap: 4px;
+  margin-top: 18px;
+  border-radius: 12px;
+  background: var(--hover);
+  padding: 4px;
+}
+#modes label {
+  flex: 1;
+  display: grid;
+  position: relative;
+  cursor: pointer;
+}
+#modes input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+#modes span {
+  padding: 7px 2px;
+  text-align: center;
+  font-size: 14px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+#modes :checked + span {
+  background: var(--key);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 3px #0001;
+}
+#modes :focus-visible + span {
+  outline: 2px solid var(--accent);
+}
+#modeHint,
+.columns p {
+  line-height: 1.55;
+}
+section > h2:not(:first-child) {
+  margin-top: 28px;
+}
+details summary span {
+  float: right;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
+  gap: 12px;
+}
+.fields label {
+  font-size: 14px;
+  color: var(--muted);
+  min-width: 0;
+}
+.fields input,
+.fields select {
+  display: block;
+  font: inherit;
+  margin: 6px 0 0;
+  color: var(--ink);
+  width: 100%;
+  height: 38px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--key);
+  cursor: auto;
+}
+.fields select {
+  cursor: pointer;
+}
+.condition {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0 20px;
+  margin-bottom: 10px;
+}
+.condition .head {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#emptyFollowing,
+.condition .compact {
+  color: var(--muted);
+}
+.line:has(input:disabled) {
+  color: var(--muted);
+  cursor: default;
+}
+.line[hidden] {
+  display: none;
+}
+.test + details {
+  margin-top: 14px;
+  border: 0;
+}
+#notice {
+  overflow-wrap: anywhere;
+}
+#report {
+  flex: 1 1 100px;
+}
+@media (max-width: 420px) {
+  #modes span {
+    font-size: 13px;
+  }
+  footer {
+    gap: 8px;
+  }
+  footer button {
+    padding: 7px 9px;
+  }
+  footer #report:not(:empty) {
+    flex-basis: 100%;
   }
 }

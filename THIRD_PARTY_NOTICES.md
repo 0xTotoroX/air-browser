@@ -18,9 +18,15 @@ Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展
 | [YouTube Row Fixer](https://github.com/sapondanaisriwan/youtube-row-fixer) | 视频网格、频道宽度和 Shorts 区域 | Sapondanai Sriwan，[MIT](LICENSES/youtube-row-fixer.txt) |
 | [Minimal Theme for Twitter / X](https://github.com/typefully/minimal-twitter) | 时间线布局、导航栏与浮动入口 | Mailbrew Inc，[MIT](LICENSES/minimal-twitter.txt) |
 
-## 功能与接口参考
+## X 本地过滤与账号分析
 
-- [FeedSieve](https://feedsieve.win/) 的本地标记、可恢复折叠与个人关键词导出格式。Air 独立实现规则判断，不分发其代码、账号数据库或关键词包。
+[FeedSieve v0.24.0](https://github.com/realchendahuang/feedsieve/tree/v0.24.0) · Copyright (c) 2026 FeedSieve contributors · [MIT 许可全文](LICENSES/FeedSieve-MIT.txt)，随扩展分发。
+
+- [本地行为分析](src/browser/xtools/radar.ts) 改编自 [passive-ai-radar.ts](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/packages/detector/src/passive-ai-radar.ts) 和同目录的 normalize.ts、detect.ts。内联文本与账号规范化，去掉云端分流。Air 独立处理页面取样、资料核对、保护名单和提示。
+- [引流与虚假赠送短语](src/browser/xtools/phrases.ts) 仅取 [official.json](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/community/keyword-packs/official.json) 的两个分类和短语（版本 2026.11.08.1）。Air 在本机结合上下文判断。没有附带社区账号数据、在线订阅或第三方模型调用。
+- 标记、可撤回折叠及个人关键词导入参考 FeedSieve 的交互与导出格式。
+
+## 功能与接口参考
 
 - [Rewind for X 推文回看](https://chromewebstore.google.com/detail/ejigodeghgpnkcicikcfmhiedgdecdal) 0.2.1 的首页可见范围、搜索筛选及旧记录字段。Air 自行实现页面观察、去重、IndexedDB 存储和管理界面，未打包该扩展的代码、图标或 OCR 资源。
 

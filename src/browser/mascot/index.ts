@@ -1,4 +1,4 @@
-// [INPUT] 当前页已启用的工具、小煤球偏好与可选的 LoreLab 任务状态
+// [INPUT] 已启用工具、X 账号页面、小煤球偏好和 LoreLab 任务状态
 // [OUTPUT] 拖动吸附、主次点击、更多动作和即时反馈
 // [ROLE] 网页只显示一个 Air 吉祥物，按动作归属转交，不读取或上传正文
 import { initDockGaze, initDockPosition } from "./position";
@@ -13,6 +13,8 @@ import {
   slots,
   type Action,
 } from "./actions";
+import { catalog, key as siteConfigKey, parseSite } from "../enhancements/config";
+import { inspectable } from "../xtools/profile";
 import { readAll } from "../core/settings";
 import { bundled, parseSoot, sootKey } from "../soot/config";
 import { icon } from "../ui/controls";
@@ -177,7 +179,10 @@ function display(lifetime: AbortController, layout: ReturnType<typeof slots>, ca
       if (!result?.ok) throw Error(result?.message || "无法打开，请检查功能设置");
       if (!isSummary(action)) setExpanded(false);
     } catch (err) {
-      feedback("error", err instanceof Error && /[一-龥]/.test(err.message) ? err.message : "请刷新页面后重试");
+      feedback(
+        "error",
+        err instanceof Error && /[一-龥]/.test(err.message) ? err.message : "请刷新页面后重试",
+      );
     } finally {
       requesting = false;
     }
@@ -284,10 +289,27 @@ async function mount() {
   function stop() {
     scope.abort();
   }
+  const xKey = siteConfigKey("x");
+  const onX = location.protocol === "https:" && catalog.x.hosts.includes(location.hostname);
+  let hasAccount = onX && !!inspectable(location.pathname);
+  function navigate() {
+    const possible = onX && !!inspectable(location.pathname);
+    if (possible === hasAccount) return;
+    hasAccount = possible;
+    void draw().catch(stop);
+  }
+  if (onX) {
+    (window as Window & { navigation?: EventTarget }).navigation?.addEventListener(
+      "currententrychange",
+      navigate,
+      { signal: scope.signal },
+    );
+    window.addEventListener("popstate", navigate, { signal: scope.signal });
+  }
   async function draw() {
     const ticket = ++serial;
     const [data, configured] = await Promise.all([
-      chrome.storage.local.get([mascotKey, siteKey, sootKey]),
+      chrome.storage.local.get([mascotKey, siteKey, sootKey, ...(onX ? [xKey] : [])]),
       readAll(),
     ]);
     if (scope.signal.aborted || serial !== ticket) return;
@@ -298,13 +320,20 @@ async function mount() {
     const summary = parseSoot(data[sootKey]);
     summary.enabled = summary.enabled && bundled() && !/(^|\.)gemini\.google\.com$/.test(location.hostname);
     shown = new AbortController();
-    display(shown, slots(prefs, available(configured, summary)), summary.enabled);
+    display(
+      shown,
+      slots(prefs, available(configured, summary, hasAccount && parseSite("x", data[xKey]).enabled)),
+      summary.enabled,
+    );
   }
   function changed(changes: Record<string, chrome.storage.StorageChange>) {
     if (
-      [mascotKey, siteKey, sootKey].some((k) => changes[k]) ||
+      [mascotKey, siteKey, sootKey, ...(onX ? [xKey] : [])].some((k) => changes[k]) ||
       Object.entries(changes).some(
-        ([k, v]) => k.startsWith("air.tools.") && (v.newValue as {enabled?:unknown}|undefined)?.enabled !== (v.oldValue as {enabled?:unknown}|undefined)?.enabled,
+        ([k, v]) =>
+          k.startsWith("air.tools.") &&
+          (v.newValue as { enabled?: unknown } | undefined)?.enabled !==
+            (v.oldValue as { enabled?: unknown } | undefined)?.enabled,
       )
     )
       void draw().catch(stop);

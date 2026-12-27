@@ -20,11 +20,32 @@
       <form id="rules">
         <div class="columns">
           <section>
+            <h2>处理方式</h2>
+            <div id="modes" role="radiogroup" aria-label="处理方式"></div>
+            <p id="modeHint"></p>
             <h2>过滤范围</h2>
             <div id="places"></div>
-            <h2>本地判断</h2>
+            <h2>账号保护</h2>
+            <div id="protect"></div>
+            <details>
+              <summary>关注名单 <span id="protectCount"></span></summary>
+              <textarea
+                id="following"
+                aria-label="关注名单"
+                rows="5"
+                spellcheck="false"
+                placeholder="@用户名"
+              ></textarea>
+              <p>只在本机保存用户名。取消关注后可在这里移除。</p>
+              <input hidden type="file" id="followingFile" accept=".txt,.json,text/plain,application/json" />
+              <button type="button" class="compact" id="addFollowing">导入名单</button>
+              <button type="button" class="compact" id="emptyFollowing">清空草稿中的名单</button>
+            </details>
+            <h2>内容判断</h2>
             <div id="checks"></div>
-            <p>只保护页面上能识别的已关注账号。需要始终放行的账号请加入「始终显示」。</p>
+            <h2>账号分析</h2>
+            <div id="analysis"></div>
+            <p>本地分析公开回复，评分仅供参考。会话摘要最多复用 6 小时。</p>
           </section>
           <section>
             <div class="head">
@@ -33,8 +54,14 @@
               <button type="button" id="load" class="compact">导入</button>
               <button type="button" id="export" class="compact">导出</button>
             </div>
-            <p>每行一条。可导入 Air 规则，或从 FeedSieve 个人配置中只取自定义关键词。</p>
+            <p>每行一条。导入会合并个人规则，导出包含本机关注名单。</p>
             <div id="lists"></div>
+            <details>
+              <summary>账号组合条件 <span id="conditionCount"></span></summary>
+              <p>同组条件需全部符合。资料不全时跳过该组。</p>
+              <div id="conditions"></div>
+              <button type="button" id="addCondition" class="compact">添加条件组</button>
+            </details>
             <details>
               <summary>试算一条推文</summary>
               <input id="author" type="text" aria-label="试算账号" placeholder="@账号" autocomplete="off" />
@@ -45,11 +72,28 @@
                 placeholder="粘贴正文，仅在此页试算"
               ></textarea>
               <label class="test"><input type="checkbox" id="reply" />这是一条回复</label>
+              <details id="testProfile">
+                <summary>补充公开资料</summary>
+                <div class="fields">
+                  <label>注册天数<input type="number" min="0" id="testDays" /></label>
+                  <label>粉丝数<input type="number" min="0" id="testFollowers" /></label>
+                  <label>关注数<input type="number" min="0" id="testFollowing" /></label>
+                  <label
+                    >认证状态<select id="testVerified">
+                      <option value="">未知</option>
+                      <option value="yes">已认证</option>
+                      <option value="no">未认证</option>
+                    </select></label
+                  >
+                  <label>简介<input type="text" id="testBio" /></label>
+                  <label>昵称<input type="text" id="testName" /></label>
+                </div>
+              </details>
               <button id="try" type="button" class="compact">试算</button>
               <span id="result" role="status"></span>
             </details>
             <details>
-              <summary>本机折叠统计</summary>
+              <summary>本机命中统计</summary>
               <div id="stats"></div>
               <button id="clear" type="button" class="compact">清除统计</button>
             </details>

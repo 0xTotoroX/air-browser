@@ -118,4 +118,8 @@ test("吉祥物和总结独立，只有已启用工具进入主次和更多动�
   expect(slots(base, ll).more).not.toContain("local");
   expect(slots({ ...base, primary: "reader" }, ll).primary).toBe("reader");
   expect(available(settings, parseSoot({ enabled: true, local: true }))).toContain("local");
+  const x=available(settings,parseSoot(),true);
+  expect(x).toContain("x-account");
+  expect(slots({...base,primary:"x-account"},x).primary).toBe("x-account");
+  expect(slots({...base,primary:"x-account"},basic).primary).toBe("panel");
 });

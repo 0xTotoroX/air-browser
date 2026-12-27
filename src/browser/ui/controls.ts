@@ -6,6 +6,7 @@ import { el } from "../../utils";
 export { el };
 
 const paths = {
+  account:"M3 18a7 7 0 0 1 10-6M8 3a3.5 3.5 0 1 0 .01 7A3.5 3.5 0 0 0 8 3ZM16 12a4 4 0 1 0 .01 8A4 4 0 0 0 16 12Zm3 7 3 3",
   summary:"M5 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 3v-3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM7 9h9M7 13h6",
   chat:"M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 9h8M8 13h4",
   local:"M5 4h14a2 2 0 0 1 2 2v10H3V6a2 2 0 0 1 2-2ZM2 20h20M8 8l2 2-2 2M13 12h3",

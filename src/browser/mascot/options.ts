@@ -1,7 +1,8 @@
-// [INPUT] 已启用的 Air 工具和可选的 LoreLab 动作
+// [INPUT] 已启用的 Air 工具、X 增强和可选的 LoreLab 动作
 // [OUTPUT] 悬浮开关、可自选的动作、本站可见性与位置导入
 // [ROLE] 小煤球是 Air 的通用入口，位置和显示选择不依赖总结服务
 import { button, el, text, toggle } from "../ui/controls";
+import { readSite } from "../enhancements/config";
 import { ensureAccess } from "../core/grant";
 import { allSites, readAll } from "../core/settings";
 import { pageURL, readSoot, bundled } from "../soot/config";
@@ -29,7 +30,10 @@ export function dockSettings(input: unknown) {
   const data = input as Record<string, unknown>;
   const result: Record<string, unknown> = {};
   const point = (data[positionKey] ?? data.lorelabSummaryPosition) as { x?: number; y?: number } | undefined;
-  if (point && [point.x, point.y].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1))
+  if (
+    point &&
+    [point.x, point.y].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1)
+  )
     result[positionKey] = { x: point.x, y: point.y };
   const prefix = hiddenKey("");
   for (const [key, value] of Object.entries(data)) {
@@ -57,7 +61,7 @@ export async function mascotSettings(row: (title: string) => HTMLDivElement, com
   if (!cfg.enabled) return host;
   const [features, summary] = await Promise.all([readAll(), readSoot()]);
   summary.enabled = summary.enabled && bundled();
-  const choices = available(features, summary),
+  const choices = available(features, summary, (await readSite("x")).enabled),
     layout = slots(cfg, choices);
   for (const [k, title] of [
     ["primary", "点击小煤球"],
@@ -98,7 +102,8 @@ export async function mascotSettings(row: (title: string) => HTMLDivElement, com
     }
   }
   const position = row("悬浮位置");
-  const savedPosition = (await chrome.storage.local.get(positionKey))[positionKey] as {x?:unknown;y?:unknown}|undefined;
+  const savedPosition = (await chrome.storage.local.get(positionKey))[positionKey] as
+    { x?: unknown; y?: unknown } | undefined;
   if (savedPosition && typeof savedPosition.y === "number" && typeof savedPosition.x === "number") {
     const where =
       savedPosition.x === 1

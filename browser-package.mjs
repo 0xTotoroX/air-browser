@@ -29,6 +29,7 @@ export const browserScripts = {
   ...(featureIDs.includes("image-preview") ? { "hover.js": "browser/entries/hover.ts" } : {}),
 };
 export const browserStatic = {
+  "../LICENSES/FeedSieve-MIT.txt":"LICENSES/FeedSieve-MIT.txt",
   "../LICENSES/LoreLab-Air-MIT.txt":"LICENSES/LoreLab-Air-MIT.txt",
   "browser/xtools/filters.html": "filters.html",
   "browser/xtools/filters.css": "filters.css",

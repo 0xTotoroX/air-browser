@@ -1,4 +1,4 @@
-// [INPUT] Air 各工具、LoreLab 接口状态和用户选择
+// [INPUT] Air 工具、X 账号上下文、LoreLab 状态和用户选择
 // [OUTPUT] 网页小煤球可用的快捷动作及主点击、次入口与更多菜单
 // [ROLE] 动作列表与界面和业务处理分开，拒绝不可用入口
 import { features, names, type Settings } from "../core/settings";
@@ -22,12 +22,14 @@ export const actions = {
   regenerate: { label: "重新总结", icon: "refresh" },
   local: { label: "本地总结", icon: "local" },
   "new-chat": { label: "新建对话", icon: "plus" },
+  "x-account": { label: "分析 X 账号", icon: "account" },
   settings: { label: "Air 设置", icon: "settings" },
 } as const satisfies Record<string, { label: string; icon: Icon }>;
 export type Action = keyof typeof actions;
 export const isAction = (v: unknown): v is Action => typeof v === "string" && Object.hasOwn(actions, v);
 export type Mascot = { enabled: boolean; primary: Action; secondary: Action };
-export function parseMascot(v?: Partial<Mascot>): Mascot {
+export function parseMascot(value?: unknown): Mascot {
+  const v = value as Partial<Mascot> | undefined;
   return {
     enabled: v?.enabled === true,
     primary: isAction(v?.primary) ? v.primary : "summarize",
@@ -37,8 +39,9 @@ export function parseMascot(v?: Partial<Mascot>): Mascot {
 export function isSummary(action: Action) {
   return ["summarize", "chat", "regenerate", "local", "new-chat"].includes(action);
 }
-export function available(settings: Settings, summary: SootSettings): Action[] {
+export function available(settings: Settings, summary: SootSettings, account = false): Action[] {
   return (Object.keys(actions) as Action[]).filter((action) => {
+    if (action === "x-account") return account;
     if (isSummary(action)) return summary.enabled && (action !== "local" || summary.local);
     if (action === "panel" || action === "settings") return true;
     return features.some((id) => id === action && settings[id]?.enabled);

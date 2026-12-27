@@ -32,7 +32,7 @@ test("旧 X 设置升级不启用过滤，路由范围和历史独立", () => {
   expect(defaults.search).toBe(false);
 });
 test("匹配正文、引用、作者与变体，白名单和已关注优先", () => {
-  const rules = parseRules({ words: ["推 广", "Design", "十二月"] });
+  const rules = parseRules({ quotes: true, words: ["推 广", "Design", "十二月"] });
   const filter = compileRules(rules);
   expect(normalized("推・廣\u200B")).toBe("推广");
   expect(filter(t)).toBe("关键词");

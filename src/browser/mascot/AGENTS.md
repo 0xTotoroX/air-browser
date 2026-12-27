@@ -11,7 +11,7 @@ Air 自己的品牌和网页快捷入口，可不安装 LoreLab 单独运行。�
 - [dock.html](dock.html) 和 [dock.css](dock.css) 定义眼睛、展开按钮和菜单，文字与图标由可用动作填入。[resources.d.ts](resources.d.ts) 描述文本资源。
 - [position.ts](position.ts) 记忆吸附位置、避开视口边界、按用户偏好跟随视线。
 - [options.ts](options.ts) 设置主次操作与网站可见性，只导入旧位置与隐藏站点。
-- [register.ts](register.ts) 注册和撤销独立的网页脚本，按发送文档分派原有 Air 动作。
+- [register.ts](register.ts) 注册和撤销独立的网页脚本，按发送文档分派 Air 动作。X 账号分析仅在开启网站增强的账号及帖子页可用。
 - [图标](../../../assets/icons/) 是浏览器和浮层共用的原素材。见[设计规范](../../../DESIGN.md#吉祥物与快捷操作)。
 
 ## 验证

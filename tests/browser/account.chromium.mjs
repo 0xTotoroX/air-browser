@@ -1,0 +1,351 @@
+// [INPUT] 两种 X 页面、合成账号与公开回复、隔离的 Chromium 和实际 Air 浏览器构建
+// [OUTPUT] 核对分析证据、主次操作、三种处理方式、保护、撤销、跳转与关闭
+// [ROLE] 浏览器不登录，网络只用合成页面，测试不触发原生关注或屏蔽
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+const { chromium } = createRequire(import.meta.url)(process.env.AIR_VIDEO_PLAYWRIGHT || "playwright");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "air-account-")),
+  ext = path.join(tmp, "extension"),
+  shots = process.env.AIR_TEST_SHOTS;
+const errors = [],
+  external = [];
+let ctx;
+const origin = "https://x.com/";
+const when = Date.UTC(2026, 0, 20, 8),
+  id = (n) => String((BigInt(when + n * 1000) - 1288834974657n) << 22n);
+const time = (n) => new Date(when + n * 1000).toISOString();
+const row = (h, n, body = "", extra = "", old = false) => {
+  const addr = "/" + h + "/status/" + id(n),
+    a = "u" + n;
+  return old
+    ? '<article id="' +
+        a +
+        '" data-testid="tweet" ' +
+        extra +
+        '><div data-testid="User-Name"><span dir="auto">' +
+        h +
+        '</span> <a href="' +
+        addr +
+        '"><time datetime="' +
+        time(n) +
+        '">1 月 20 日</time></a></div><div data-testid="tweetText">' +
+        body +
+        "</div></article>"
+    : '<div id="' +
+        a +
+        '" role="article" data-href="' +
+        addr +
+        '" data-navigation-stop ' +
+        extra +
+        '><div id="' +
+        a +
+        '-author"><span dir="auto">' +
+        h +
+        '</span> <span class="by"><a href="' +
+        addr +
+        '" id="' +
+        a +
+        '-time">1 月 20 日</a></span></div><div id="' +
+        a +
+        '-text">' +
+        body +
+        "</div></div>";
+};
+const html = (content) =>
+  '<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="color-scheme" content="light dark"><style>body{font:16px/1.55 system-ui;margin:0}main{max-width:620px;margin:16px auto}article,[role=article]{padding:14px;border-bottom:1px solid #8885}a{font:inherit;color:inherit}ul{list-style:none;padding:0}.by{display:inline-flex;align-items:center}.who{display:flex;align-items:center;gap:12px}h1{margin:0;font-size:23px}a+ a{margin-inline-start:20px}</style><body><main>' +
+  content +
+  "</main></body></html>";
+const template = (i) =>
+  "你提出的第" +
+  i +
+  "组例子确实值得认真思考，尤其是其中提到的实际体验，既关系到每个人的需求，也关系到未来整个行业的发展方向。";
+const thread = (i) =>
+  '<li data-index="' +
+  i +
+  '"><div>' +
+  row("user" + i, 100 * i, "关于测试第 " + i + " 个话题的讨论") +
+  row("sketch", 100 * i + 10, template(i)) +
+  "</div></li>";
+const profile = html(
+  '<div><div><div><div class="who"><h1 dir="auto">示例账号</h1></div><span dir="ltr">@sketch</span></div><div dir="auto">这是用于离线验收的公开简介。</div><a href="/sketch/about">加入于 2023年6月</a></div><div><a href="/sketch/following">1,300 正在关注</a><a href="/sketch/verified_followers">2.4万 关注者</a></div></div><ul data-virtualized>' +
+    Array.from({ length: 10 }, (_, i) => thread(i + 1)).join("") +
+    "</ul>",
+);
+const threadPage = html(
+  row("book", 1301, "欢迎参与讨论") +
+    row("sketch", 1350, "读过了，感谢分享。") +
+    row("old", 1370, "正常回复。", "", true) +
+    row("safe", 1375, "私密视频 加我") +
+    row("friend", 1380, "私密视频 加我", 'data-following="true"') +
+    row("bad", 1390, "同城约 加我") +
+    row(
+      "new",
+      1400,
+      "刚刚读到这篇文章。",
+      'data-joined="' +
+        new Date(Date.now() - 86400000).toISOString() +
+        '" data-followers="4" data-following-count="290"',
+    ) +
+    row("unknown", 1420, "正常回复。", 'data-following-count="290"'),
+);
+async function shot(p, name) {
+  if (shots) await p.screenshot({ path: path.join(shots, name + ".png") });
+}
+try {
+  fs.cpSync(fileURLToPath(new URL("../../build/browser/", import.meta.url)), ext, { recursive: true });
+  const manifest = path.join(ext, "manifest.json");
+  fs.writeFileSync(
+    manifest,
+    JSON.stringify({
+      ...JSON.parse(fs.readFileSync(manifest)),
+      host_permissions: ["https://*/*", "http://*/*"],
+    }),
+  );
+  ctx = await chromium.launchPersistentContext(path.join(tmp, "profile"), {
+    headless: true,
+    executablePath: process.env.AIR_VIDEO_CHROMIUM,
+    viewport: { width: 1250, height: 850 },
+    ignoreDefaultArgs: ["--disable-extensions"],
+    args: [
+      "--no-first-run",
+      "--disable-background-networking",
+      "--disable-sync",
+      "--disable-component-update",
+      "--proxy-server=http://127.0.0.1:1",
+      "--host-resolver-rules=MAP * ~NOTFOUND",
+      "--disable-extensions-except=" + ext,
+      "--load-extension=" + ext,
+    ],
+  });
+  ctx.setDefaultTimeout(6500);
+  ctx.on("weberror", (e) => errors.push(e.error().message));
+  await ctx.route(/^https?:/, (r) => {
+    const url = r.request().url();
+    if (!url.startsWith(origin) || !r.request().isNavigationRequest()) {
+      external.push(r.request().resourceType());
+      return r.abort();
+    }
+    return r.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: url.includes("sketch/with_replies") ? profile : threadPage,
+    });
+  });
+  const sw =
+    ctx.serviceWorkers().find((w) => w.url().endsWith("/background.js")) ||
+    (await ctx.waitForEvent("serviceworker", { predicate: (w) => w.url().endsWith("/background.js") }));
+  const base = sw.url().replace("background.js", "");
+  const opts = ctx.pages()[0];
+  await opts.goto(base + "options.html#enhancements");
+  const wait = () => opts.waitForFunction(() => !document.querySelector("[aria-busy]"));
+  await opts.locator("[data-website=x] input").first().check();
+  await wait();
+  const master = opts.getByLabel("X · 本地智能过滤", { exact: true });
+  await master.waitFor();
+  assert.equal(await master.isChecked(), false);
+  const settings = await ctx.newPage();
+  await settings.goto(base + "filters.html");
+  await settings.getByLabel("过滤账号", { exact: true }).waitFor();
+  const apply = async () => {
+    await settings.locator("#apply").click();
+    await settings.waitForFunction(() => document.querySelector("#report").textContent === "已保存");
+  };
+  await settings.locator("summary").filter({ hasText: "关注名单" }).click();
+  await settings
+    .locator("#followingFile")
+    .setInputFiles({
+      name: "follow.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify([{ handle: "Safe" }, { handle: "@safe" }])),
+    });
+  await settings.waitForFunction(() => document.querySelector("#following").value === "safe");
+  await settings.getByText("仅标记", { exact: true }).click();
+  await apply();
+  assert.equal(await settings.locator("#state").textContent(), "未开启");
+  await settings.getByText("账号组合条件", { exact: false }).first().click();
+  await settings.locator("#addCondition").click();
+  const extra = settings.locator(".condition").last();
+  await extra.getByLabel("粉丝数上限").fill("17");
+  await extra.getByLabel("简介包含").fill("样例");
+  await settings.getByText("试算一条推文", { exact: true }).click();
+  await settings.getByText("补充公开资料", { exact: true }).click();
+  await settings.locator("#testBio").fill("样例账号");
+  await settings.locator("#try").click();
+  assert.equal(await settings.locator("#result").innerText(), "会正常显示");
+  await settings.locator("#testFollowers").fill("6");
+  await settings.locator("#try").click();
+  assert.equal(await settings.locator("#result").innerText(), "将标记 · 账号条件");
+  await apply();
+  await settings.reload();
+  await settings.waitForFunction(() => document.querySelector("#conditionCount").textContent === "2 组");
+  await settings.setViewportSize({ width: 390, height: 800 });
+  await settings.emulateMedia({ colorScheme: "dark" });
+  await settings.locator("summary").filter({ hasText: "账号组合条件" }).click();
+  assert(await settings.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await shot(settings, "account-conditions");
+  await settings.setViewportSize({ width: 1250, height: 850 });
+  const page = await ctx.newPage();
+  await page.goto(origin + "sketch/with_replies");
+  const ax = await ctx.newCDPSession(page);
+  const tree = async () => (await ax.send("Accessibility.getFullAXTree")).nodes.filter((n) => !n.ignored);
+  const find = async (type, name) =>
+    (await tree()).find(
+      (n) =>
+        n.role.value === type &&
+        (typeof name === "string" ? n.name?.value === name : name.test(n.name?.value ?? "")),
+    );
+  const until = async (fn, label) => {
+    for (let i = 0; i < 60; i++) {
+      let v = await fn();
+      if (v) return v;
+      await page.waitForTimeout(75);
+    }
+    throw Error("未就绪：" + label);
+  };
+  const click = async (name) => {
+    const n = await until(() => find("button", name), String(name));
+    const { model } = await ax.send("DOM.getBoxModel", { backendNodeId: n.backendDOMNodeId });
+    const b = model.border;
+    await page.mouse.click((b[0] + b[4]) / 2, (b[1] + b[5]) / 2);
+  };
+  const panel = page.locator("[data-air-x-report]");
+  const score = () => until(() => find("StaticText", "疑似 AI 回复"), "账号分析");
+  await page.locator("[data-air-x-profile]").click();
+  await panel.waitFor();
+  await score();
+  assert.ok(await find("StaticText", "24,000"));
+  assert.ok(await find("StaticText", "2023-06"));
+  assert.equal(
+    (await opts.evaluate(() => chrome.storage.session.get("air.x.ratings")))["air.x.ratings"],
+    undefined,
+  );
+  await shot(page, "account-profile");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  console.log("通过 · 过滤关闭时主动查看、新版成对回复、本地分析不写会话");
+  await opts.bringToFront();
+  await master.check();
+  await wait();
+  await page.bringToFront();
+  await until(
+    async () =>
+      await opts.evaluate(
+        async () => (await chrome.storage.session.get("air.x.ratings"))["air.x.ratings"]?.length,
+      ),
+    "会话摘要",
+  );
+  const saved = await opts.evaluate(async () =>
+    JSON.stringify((await chrome.storage.session.get("air.x.ratings"))["air.x.ratings"]),
+  );
+  assert(
+    !saved.includes("例子") && !saved.includes("user1") && !saved.includes("text") && !saved.includes("bio"),
+  );
+  const replies = origin + "book/status/" + id(1301);
+  await page.goto(replies);
+  await page.locator("#u1350 [data-air-x-check]").waitFor();
+  await until(() => find("button", /疑似 AI · .*分析 @sketch/), "跨页标记");
+  assert(await find("button", /疑似引流.*@bad/));
+  assert(await find("button", /账号条件.*@new/));
+  assert(!(await find("button", /账号条件.*@unknown/)));
+  assert(!(await find("button", /疑似引流.*@(safe|friend)/)));
+  assert.equal(await page.locator("[data-air-x-folded]").count(), 0);
+  assert.equal(await page.locator("#u1301 [data-air-x-check]").count(), 0);
+  await shot(page, "account-mark");
+  await click(/疑似引流.*@bad/);
+  await panel.waitFor();
+  assert(await find("StaticText", "引流词与招揽信息相符"));
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  await page.evaluate(
+    () => (document.querySelector("#u1390").dataset.href = "/safe/status/1512999957335339990"),
+  );
+  await until(() => find("button", "分析 @safe 的账号"), "帖子重用后重新识别");
+  await page.waitForTimeout(120);
+  assert(!(await find("button", /疑似引流.*@bad/)));
+  await page.evaluate(
+    (value) => (document.querySelector("#u1390").dataset.href = "/bad/status/" + value),
+    id(1390),
+  );
+  await until(() => find("button", /疑似引流.*@bad/), "保护名单与标记恢复");
+  await until(
+    async () =>
+      await opts.evaluate(async () =>
+        (await chrome.storage.local.get("air.x.protected.v1"))["air.x.protected.v1"]?.includes("friend"),
+      ),
+    "记住关注",
+  );
+  await page.locator("#u1380").evaluate((e) => e.removeAttribute("data-following"));
+  await page.waitForTimeout(210);
+  assert(!(await find("button", /疑似引流.*@friend/)));
+  console.log("通过 · 仅标记、关注保护、资料未知跳过、详情原帖保留、跨页只复用摘要");
+  await settings.bringToFront();
+  await settings.getByText("自动折叠", { exact: true }).click();
+  await apply();
+  await page.bringToFront();
+  await page.locator("#u1390").waitFor({ state: "hidden" });
+  await page.locator("#u1400").waitFor({ state: "hidden" });
+  assert(await page.locator("#u1350").isVisible());
+  await click(/疑似 AI · .*@sketch/);
+  await score();
+  await page.setViewportSize({ width: 380, height: 700 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(240);
+  await shot(page, "account-mobile");
+  const box = await panel.boundingBox();
+  assert(box && box.x >= 0 && box.x + box.width <= 380 && box.y >= 0 && box.y + box.height <= 700);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1250, height: 850 });
+  await settings.bringToFront();
+  await settings.getByLabel("自动折叠高度疑似 AI 的回复", { exact: true }).check();
+  await apply();
+  await page.bringToFront();
+  await page.locator("#u1350").waitFor({ state: "hidden" });
+  await settings.bringToFront();
+  await settings.getByText("手动屏蔽", { exact: true }).click();
+  await apply();
+  await page.bringToFront();
+  await page.locator("#u1350").waitFor();
+  await page.locator("#u1390").waitFor();
+  await click("分析 @old 的账号");
+  await panel.waitFor();
+  await click("本地屏蔽");
+  await page.locator("#u1370").waitFor({ state: "hidden" });
+  await click("取消屏蔽");
+  await page.locator("#u1370").waitFor();
+  assert.equal(await page.locator("[data-air-x-hint]").count(), 0);
+  await page.evaluate(() => history.pushState({}, "", "/messages"));
+  await page.locator("[data-air-x-check]").first().waitFor({ state: "detached" });
+  console.log("通过 · 高嫌疑单独开关、三种处理方式、手动屏蔽与撤销、窄屏与私信排除");
+  await opts.bringToFront();
+  await master.uncheck();
+  await wait();
+  await until(
+    async () =>
+      await opts.evaluate(async () => !(await chrome.storage.session.get("air.x.ratings"))["air.x.ratings"]),
+    "停用清理",
+  );
+  await opts.goto(base + "options.html#keys");
+  await opts.getByLabel("显示悬浮小煤球").check();
+  await wait();
+  await opts.getByLabel("点击小煤球", { exact: true }).selectOption("x-account");
+  await wait();
+  await page.bringToFront();
+  await page.goto(origin + "sketch/with_replies");
+  await page.locator("air-soot-dock").waitFor({ state: "attached" });
+  await page.waitForTimeout(480);
+  await click("分析 X 账号");
+  await panel.waitFor();
+  await score();
+  await page.evaluate(() => history.pushState({}, "", "/home"));
+  await panel.waitFor({ state: "detached" });
+  await until(async () => !(await find("button", "分析 X 账号")), "小煤球回退");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(external, []);
+  console.log("通过 · 关闭清理、小煤球主入口、转场回退、无外部请求");
+} finally {
+  await ctx?.close();
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 4 });
+}

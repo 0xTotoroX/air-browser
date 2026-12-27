@@ -9,7 +9,8 @@ export const frameOrigin = "https://gemini.google.com/*";
 export const grants:chrome.permissions.Permissions = { permissions: ["sidePanel", "declarativeNetRequestWithHostAccess"], origins };
 export const hostPermission:chrome.permissions.Permissions = { permissions: ["nativeMessaging"] };
 export type SootSettings = { enabled: boolean; covers: boolean; local: boolean };
-export function parseSoot(value?: Partial<SootSettings>): SootSettings {
+export function parseSoot(raw?:unknown): SootSettings {
+  const value=raw as Partial<SootSettings>|undefined;
   return { enabled: value?.enabled === true, covers: value?.covers !== false, local: value?.local === true };
 }
 export async function readSoot() {
