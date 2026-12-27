@@ -49,7 +49,7 @@
 | `src/atlas/wheel.ts`、`tests/obsidian/wheel.mjs` | 长目录的循环滚动、可见行复用、渐隐、停靠和键盘焦点。navigation.js 记住居中的文件对象并维护父子连线。用合成目录检查位移、定位和打开的目标 |
 | `src/atlas/connectors.ts` | 根据相邻条目边界调整转弯位置。静态线、高亮和流光共用路径，不改变节点排布 |
 | `src/atlas/navigation.js`、`src/atlas/style.css`、`src/atlas/renderer.js`、`assets/atlas/` | 导图排布、连线绘制、星轨与流光、地球和月球的本机渲染与贴图署名。验收跨层回退、窄栏、明暗切换和隐藏暂停 |
-| `src/obsidian/orbit-index.ts`、`src/obsidian/orbit-data.ts`、`orbit.test.ts` | 按库保存的本机隐藏路径、个人空间普通目录例外及目录更新事件。目录模式不维护最近文件快照。旧关系图组件不在星轨首页加载 |
+| `src/obsidian/orbit-index.ts`、`src/obsidian/orbit-data.ts`、`orbit.test.ts` | 按库保存的本机隐藏路径、个人空间例外和全部普通目录开关。首页、导航和图片共用目录分类，见[写入和隐私](navigation.md#写入和隐私)。目录模式不维护最近文件快照。旧关系图组件不在星轨首页加载 |
 | `src/obsidian-native-drag.ts` | macOS 原生文件拖出，供 Air 单栏和首页使用。其他文件侧栏保留模式切换 |
 | `src/obsidian-web.ts` | 按笔记库启用幕布和 Cubox 网页入口，复用各自的持久会话和标签 |
 | `src/obsidian/shortcuts.ts` | 侧栏、笔记标题栏和右键菜单的命令选择、挂载和目标笔记校验。与图片模块通过 `file-actions.ts` 向单栏菜单提供作用域内的操作 |
