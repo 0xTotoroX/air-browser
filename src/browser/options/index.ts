@@ -1,5 +1,5 @@
 // [INPUT] 本机功能开关、当前站点与浏览器许可
-// [OUTPUT] 独立的同站分组和休眠设置、排版预览、快捷键录入与授权管理
+// [OUTPUT] 独立的同站分组和休眠设置、排版预览、快捷键录入、网站增强与授权管理
 // [ROLE] 扩展选项页。与首页收藏和用户真实网页分别运行
 // [PROTOCOL] 切换页面或操作过快时，迟到的结果不能覆盖当前值
 import {
@@ -10,6 +10,7 @@ import { everywhere, revoke, setScope, syncPages } from "../core/sites";
 import { actions, combo, speedKeys, validKeys, type SpeedCommand } from "../core/shortcuts";
 import { button, dismiss, el, icon, showError, text, toggle, type Icon } from "../ui/controls";
 import { preferences, setPreference, type Preferences } from "../tabs/preferences";
+import { enhancements } from "./enhancements";
 import { network } from "./network";
 import { rtcKey, watchRTC } from "../privacy/webrtc";
 import { zoneKey } from "../privacy/rules";
@@ -18,7 +19,7 @@ import { healthKey, verifierEnabled } from "../tabs/saved-groups";
 const heading = document.querySelector("h1")!;
 const panel = document.querySelector<HTMLElement>("#panel")!;
 const nav = document.querySelector("nav")!;
-const pages = { modules:"功能模块", font:"阅读排版", keys:"快捷键", sites:"网站权限", privacy:"网络与隐私" };
+const pages = { modules:"功能模块", font:"阅读排版", keys:"快捷键", sites:"网站权限", privacy:"网络与隐私", enhancements:"网站增强" };
 type Section = keyof typeof pages;
 const activeSite = sitePattern(new URL(location.href).searchParams.get("site") ?? undefined);
 const sections = (Object.keys(pages) as Section[]).filter(name => name!=="font" || features.includes("reader"));
@@ -47,7 +48,7 @@ function link(title:string, target:Section) {
   return a;
 }
 
-async function commit(write:() => Promise<unknown>, control?:HTMLInputElement | HTMLButtonElement) {
+async function commit(write:() => Promise<unknown>, control?:HTMLInputElement | HTMLButtonElement | HTMLSelectElement) {
   dismiss();
   if (control) {
     control.disabled = true;
@@ -316,7 +317,7 @@ async function sites(seq:number, tabs:Preferences) {
     const line = row(all ? "所有网站" : pattern.replace(/\/\*$/,""));
     const remove = button("撤销权限",undefined,"撤销权限");
     remove.className = "subtle revoke";
-    remove.title = "撤销后，该范围内的倍速快捷键、图片悬停、全站配色、网页时区和标签页休眠都会停用";
+    remove.title = "撤销后，该范围内的倍速快捷键、图片悬停、全站配色、网页时区、网站增强和标签页休眠都会停用";
     remove.onclick = () => void commit(() => revoke(pattern), remove);
     line.append(remove);
     panel.append(line);
@@ -332,6 +333,7 @@ async function draw() {
   try {
     const [fresh,tabs,health] = await Promise.all([readAll(),preferences(),
       section==="modules" && verifierEnabled() ? chrome.storage.local.get(healthKey) : undefined]);
+    const websites=section==="enhancements" ? await enhancements(row,commit) : null;
     const privacy = section==="privacy" ? await network(activeSite,row,commit) : null;
     if (seq !== revision) return;
     state = fresh;
@@ -343,6 +345,7 @@ async function draw() {
     }
     panel.replaceChildren();
     if (privacy) panel.append(privacy);
+    if (websites) panel.append(websites);
     if (section === "modules") modules(tabs,health?.[healthKey]==="unavailable");
     if (section === "font") reader();
     if (section === "keys") await shortcuts(seq);
@@ -357,7 +360,9 @@ async function draw() {
 window.addEventListener("hashchange", () => { dismiss(); void draw(); });
 function refreshPrivacy() { if (location.hash==="#privacy") void draw(); }
 chrome.storage.local.onChanged.addListener(changes=>{
-  if (location.hash!=="#privacy" || changes[rtcKey] || changes[zoneKey]) void draw();
+  if (location.hash==="#enhancements") {
+    if (Object.keys(changes).some(k=>k.startsWith("air.web."))) void draw();
+  } else if (location.hash!=="#privacy" || changes[rtcKey] || changes[zoneKey]) void draw();
 });
 void watchRTC(refreshPrivacy);
 chrome.permissions.onAdded.addListener(()=>{void watchRTC(refreshPrivacy); refreshPrivacy();});

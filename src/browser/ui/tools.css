@@ -103,3 +103,13 @@ output { font-size:.95rem; width:56px; text-align:right; font-variant-numeric:ta
   .zone-form .zone-input { flex-basis:100%; }
 }
 #panel[aria-busy] .network { pointer-events:none; }
+
+.enhancements .website-title strong { font-size:1.1rem; font-weight:600; }
+.enhancements .line:not(.website-title) { min-height:48px; padding:8px 0 8px 22px; border:0; }
+.enhancements section + section { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+.enhancements select { min-width:74px; }
+.enhancements .switch { flex-shrink:0; }
+.website-error { color:var(--danger); margin-bottom:10px; }
+@media(max-width:500px) {
+  .enhancements .line:not(.website-title) { padding-left:12px; }
+}
