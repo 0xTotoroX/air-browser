@@ -92,11 +92,11 @@ async function start() {
     } else get("lists").append(label);
   }
   state(data[key("x")]);
-  stats(data[statsKey]);
+  stats(data[statsKey] as Record<string,number>|undefined);
   reflect(data[ruleKey]);
   chrome.storage.local.onChanged.addListener((changes) => {
     if (changes[key("x")]) state(changes[key("x")].newValue);
-    if (changes[statsKey]) stats(changes[statsKey].newValue);
+    if (changes[statsKey]) stats(changes[statsKey].newValue as Record<string,number>|undefined);
     if (changes[ruleKey] && !saving) {
       if (dirty) showError(Error("其他页面已更新规则，请先导出草稿或撤销编辑"));
       else reflect(changes[ruleKey].newValue);
