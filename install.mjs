@@ -1,14 +1,12 @@
-// [INPUT] Air 构建目录、目标安装目录、可选的旧收藏导出和 ego 分组只读核对
-// [OUTPUT] 目标宿主的插件文件。升级保留个人收藏、排序、设置和工作区
-// [ROLE] 安装入口。需要改写工作区的 Obsidian 升级在宿主退出后执行
-import { spawnSync } from "node:child_process";
+// [INPUT] 浏览器构建目录、安装位置与可选的收藏快照和 ego 配置
+// [OUTPUT] 保留扩展身份、个人收藏和排序的安装目录
+// [ROLE] 升级前备份受影响文件，失败时恢复
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { browserFiles, retiredFiles } from "./browser-package.mjs";
 import { prepareGroupCheck, executable as groupChecker } from "./native-groups/install.mjs";
-import { NEW_PLUGIN, obsidianMigration } from "./migration/obsidian.mjs";
 
 const root = import.meta.dirname;
 const [target, directory, ...args] = process.argv.slice(2);
@@ -18,16 +16,12 @@ const egoProfile = egoIndex < 0 ? undefined : args[egoIndex + 1];
 const removeCheck = args.includes("--remove-group-check");
 const snapshotIndex = args.indexOf("--snapshot");
 const snapshotPath = snapshotIndex < 0 ? undefined : args[snapshotIndex + 1];
-if (!["browser", "obsidian"].includes(target) || !directory
-    || (target === "obsidian" && args.length)
+if (target !== "browser" || !directory
     || (snapshotIndex >= 0 && !snapshotPath)
     || (egoIndex >= 0 && (!refreshBrowser || !egoProfile || snapshotPath))
     || (removeCheck && !egoProfile)
     || args.length !== Number(refreshBrowser) + (snapshotPath ? 2 : 0) + (egoProfile ? 2 : 0) + Number(removeCheck)) {
-  throw new Error(
-    "用法：node air/install.mjs browser <扩展目录> [--upgrade] [--snapshot <Air 导出.json>] [--ego-profile <配置名> [--remove-group-check]]\n"
-    + "      node air/install.mjs obsidian <笔记库的 .obsidian 目录>",
-  );
+  throw new Error("用法：node install.mjs browser <扩展目录> [--upgrade] [--snapshot <Air 导出.json>] [--ego-profile <配置名> [--remove-group-check]]");
 }
 
 function readJSON(file) {
@@ -139,16 +133,4 @@ function apply(changes, destination) {
 
 const destination = path.resolve(directory);
 const source = path.join(root, "build", target);
-if (target === "browser") {
-  apply(installBrowser(source, destination), destination);
-} else {
-  const processes = spawnSync("/usr/bin/pgrep", ["-x", "Obsidian"]);
-  if (processes.status !== 1) throw new Error("请退出 Obsidian 后再安装或迁移，以免覆盖工作区");
-  if (!fs.statSync(destination).isDirectory() || !fs.existsSync(path.join(destination, "app.json"))) {
-    throw new Error("请选择已初始化笔记库的配置目录");
-  }
-  const installed = path.join(destination, "plugins", NEW_PLUGIN);
-  const changes = packageFiles(source, installed, ["manifest.json", "main.js", "styles.css"]);
-  for (const [file, contents] of obsidianMigration(destination)) changes.set(file, contents);
-  apply(changes, installed);
-}
+apply(installBrowser(source, destination), destination);

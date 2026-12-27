@@ -145,7 +145,7 @@ test("从同一清单安装和升级，个人收藏、旧排序和扩展身份�
   try {
     const source=path.join(root,"air");
     const target=path.join(root,"fixture");
-    fs.cpSync(import.meta.dir,source,{recursive:true,filter:p=>p!==path.join(import.meta.dir,"build")});
+    fs.cpSync(import.meta.dir,source,{recursive:true,filter:p=>!["build",".git","node_modules","artifacts"].includes(path.relative(import.meta.dir,p))});
     const run=(script:string,...args:string[])=>execFileSync("node",[path.join(source,script),"browser",...args],
       {env:{...process.env,TMPDIR:root},stdio:"pipe"});
     run("build.mjs");

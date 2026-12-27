@@ -1,17 +1,22 @@
-# Air
+# Air Browser
 
-> 上级 [Volair](../AGENTS.md)
+在 Chrome、ego lite 等 Chromium 浏览器中管理收藏与标签页，按需开启阅读、视频、图片、网页配色、隐私和网站增强工具。
 
-浏览器扩展与 Obsidian 插件均显示 Air。两个宿主分别构建、安装和升级。
+先读[使用与安装](README.md)。界面变更查[设计系统](DESIGN.md)与[验收范围](DESIGN.md#按影响范围验收)。本项目独立构建、测试和发布，不引用相邻仓库中的源文件。以 browser-package.mjs 管理浏览器入口、资源和安装文件清单。保留用户扩展身份、收藏和排序。网页工具之间禁止直接导入业务实现，只有入口负责装配。
 
-界面与交互先读 [Volair 跨端共用原则](../DESIGN.md#跨端共用原则)和 [Air 设计系统](DESIGN.md)。按任务进入[浏览器扩展](DESIGN.md#浏览器扩展)或 [Obsidian 插件](DESIGN.md#obsidian-插件)，再按[影响范围验收](DESIGN.md#按影响范围验收)。
+## 验证
+
+从根目录运行 `node build.mjs browser` 和 `bun test --timeout 30000`。宿主验证使用隔离环境。升级或迁移时确认已保留原用户数据。个人内容、凭据、测试资料及本机路径不得提交。引入第三方代码或资源时核对来源及许可，更新[第三方说明](THIRD_PARTY_NOTICES.md)并核验分发内容。
 
 ## 成员
 
 | 路径 | 职责 |
 | --- | --- |
+| [构建](build.mjs) · [安装](install.mjs) | 构建浏览器扩展，安装前检查目标并备份将被覆盖的文件 |
+| [自动检查](.github/workflows/ci.yml) | 构建并运行本仓库测试，不发布或安装 |
+| `src/utils.ts` | DOM 操作与排序工具 |
+| [浏览器清单](browser-package.mjs) | 独立入口、可选权限、安装文件与旧文件清理清单 |
 | `src/browser/ui/iris.mjs` | 仅浏览器 Air 使用的鸢尾紫色板，Obsidian 不依赖这个文件 |
-| `build.mjs`、`browser-package.mjs`、`install.mjs` | 两个宿主独立构建。按浏览器功能目录选择入口，构建和升级使用同一份文件清单，保留私人收藏与扩展身份 |
 | [浏览器工具](README.md#网页工具) · `src/browser/core/` | settings.ts 管理逐项配置和写入锁，shortcuts.ts 处理键码与输入保护，sites.ts 管理授权。dispatch.ts 只操作已核对的标签和文档，page.ts 在隔离环境控制每个功能的挂载、取消和清理 |
 | [网站增强](README.md#网站增强) · [配置](src/browser/enhancements/config.ts)、[后台](src/browser/enhancements/background.ts)、[设置页](src/browser/options/enhancements.ts) | 每站独立保存和申请权限。后台只接受设置页的单项写入，管理登记、补装和撤销。入口随 [浏览器清单](browser-package.mjs) 打包 |
 | [站内样式](src/browser/enhancements/page.ts) · [IT之家](src/browser/enhancements/ithome.ts)、[YouTube](src/browser/enhancements/youtube.ts)、[X](src/browser/enhancements/x.ts) | 独立顶层脚本按路径和选项生成本地样式。页面切换和停用只撤回自己的效果。验证见 [规则测试](browser-enhancements.test.ts) 与 [隔离验收](tests/browser/enhancements.chromium.mjs) |
@@ -28,43 +33,5 @@
 | `src/site-layout.ts`、`src/launcher.css` | 浏览、编辑和拖动预览共用分组、网站、首组布局及响应式列数 |
 | `src/site-editor.ts`、`src/site-edit.ts`、`src/group-order.ts` | 在编辑草稿中交换分组和移动网站，处理撤销、键盘排序、网址校验、导出和旧分组顺序键 |
 | `src/site-bookmarks.ts`、`site-bookmarks.test.ts` | 初始清单、旧排序、本机快照与跨窗口保存校验，测试空组、同名组、移动和导出 |
-| `src/site-field.ts` | 浏览器首页与 Obsidian 房间版共用的指针笔触。字标、底色及动效的适用范围见[两端共用规则](DESIGN.md#两端共用规则) |
+| `src/site-field.ts` | 首页的指针笔触。字标、底色及动效的适用范围见[两端共用规则](DESIGN.md#两端共用规则) |
 | `src/browser-migration.ts`、`migration/export-browser.js` | 复制已验证的旧顺序、导出本机或旧 Hub 的个人收藏 |
-| `src/obsidian-plugin.ts` | Obsidian 唯一安装入口，组合各功能并挂载设置页 |
-| [笔记库模块契约](INTEGRATION.md)、`src/obsidian/library.ts`、`vault-guard.ts` | 本机隐私与写入互斥、中断恢复、编辑器核对，见 `vault-guard.test.ts`、`library-integration.test.ts` |
-| [navigation/](navigation.md) | 单栏树与双击聚焦。model.ts 过滤初始展开目录，outline.ts 计算可见行和树枝，breadcrumbs.ts 负责多级路径与窄栏收纳，view.ts 维护图标、跳转、历史和搜索，menu.ts 处理路径复制，drag.ts 管理手势、预览与原生交接，style.css 负责图标与树线衔接，changes.ts 保护文件操作 |
-| [images/](images.md) | index.ts 负责手动入口和程序信任，paste.ts 与 paste-rules.ts 负责粘贴预览、光标定位和恢复，client.ts 核验签名团队或原程序摘要并调用原生服务，svg-editor.ts 处理当前笔记的 SVG 选图与校验预览，workflow.ts 核对现有引用和新版地址，见 paste-images.test.ts 和 images.test.ts |
-| [sync/](sync.md) | Git 入口、状态页和系统唤醒监听在 index.ts，icon.ts 统一设置、底栏、窗口和提醒的图标。页面退出或停用时结束会话 |
-| `sync/session.ts`、`recovery.ts` | 本机许可、编辑与空闲计时、到期补执行、异常分类和只读复查。见 `sync-session.test.ts`、`sync-recovery.test.ts`。后者与 `sync.test.ts` 共用 `sync-fixture.ts` 的隔离双克隆与裸远端 |
-| `sync/git.ts`、`transport.ts` | 本机 Git 命令、短锁与临时错误识别、单轮 SSH 连接复用和瞬时断线的有限读取重试。见 `sync-transport.test.ts` |
-| `sync/activity.ts`、`notices.ts` | 本次会话的近期结果、持续失败与超时提醒、状态恢复和停用清理。通知不包含文件名或正文 |
-| `sync/engine.ts`、`repository.ts`、`summary.ts` | 用 macOS 卷 UUID 与仓库目录身份核对目标，同库互斥、双向合并、临时索引与中文提交摘要、远端回读和旧许可升级。见 `sync.test.ts`、`sync-session.test.ts` |
-| `sync/conflicts.ts`、`merge.ts` | 普通 Markdown 冲突分块、原始合并校验与限定索引的合并提交，见 `sync.test.ts` |
-| `sync/choices.ts`、`conflict-view.ts` | 局部高亮、分段选择、内存草稿、整篇预览和确认入口，见 `merge-draft.test.ts`、`sync-session.test.ts` |
-| `src/obsidian/features.ts`、`src/obsidian/config.ts` | 功能注册与独立启停、命令和事件清理、按库串行写入配置 |
-| `src/obsidian/settings.ts`、`src/obsidian/design.ts`、`src/obsidian.css` | 原生单行设置和图标按钮，直接继承宿主主题与明暗模式 |
-| `obsidian-theme.test.ts`、`tests/obsidian/theme.mjs` | 检查宿主变量没有被重写，在 Obsidian 内验证明暗、交互状态和保留色 |
-| `src/obsidian/home.ts`、`src/obsidian/home-view.ts`、`src/obsidian-room*` | 启动与新标签策略、首页导航、房间排序与动效 |
-| `src/obsidian-room-model.ts`、`src/obsidian-room-field.ts`、`room-model.test.ts` | 房间投影与阻尼回位，和浏览器共用 `src/site-field.ts` 的局部笔触。验证不同帧率、拖放及关闭后的清理 |
-| `src/atlas/index.ts`、`src/atlas/catalog.ts`、`atlas.test.ts` | 首页真实目录、即时可见计数、搜索定位与滚动规则测试。点击时核对对象，避免同名误开 |
-| `src/atlas/overview.ts` | 按可见根目录数量和路径分配明暗主题色，按显示顺序、窗宽和标题高度排布锚点与分支。核对换位保色、子项继承、窄栏及多目录首屏 |
-| `src/atlas/wheel.ts`、`tests/obsidian/wheel.mjs` | 长目录的循环滚动、可见行复用、渐隐、停靠和键盘焦点。navigation.js 记住居中的文件对象并维护父子连线。用合成目录检查位移、定位和打开的目标 |
-| `src/atlas/connectors.ts` | 根据相邻条目边界调整转弯位置。静态线、高亮和流光共用路径，不改变节点排布 |
-| `src/atlas/navigation.js`、`src/atlas/style.css`、`src/atlas/renderer.js`、`assets/atlas/` | 导图排布、连线绘制、星轨与流光、地球和月球的本机渲染与贴图署名。验收跨层回退、窄栏、明暗切换和隐藏暂停 |
-| `src/obsidian/orbit-index.ts`、`src/obsidian/orbit-data.ts`、`orbit.test.ts` | 按库保存的本机隐藏路径、个人空间例外和全部普通目录开关。首页、导航和图片共用目录分类，见[写入和隐私](navigation.md#写入和隐私)。目录模式不维护最近文件快照。旧关系图组件不在星轨首页加载 |
-| `src/obsidian-native-drag.ts` | macOS 原生文件拖出，供 Air 单栏和首页使用。其他文件侧栏保留模式切换 |
-| `src/obsidian-web.ts` | 按笔记库启用幕布和 Cubox 网页入口，复用各自的持久会话和标签 |
-| `src/obsidian/shortcuts.ts` | 侧栏、笔记标题栏和右键菜单的命令选择、挂载和目标笔记校验。与图片模块通过 `file-actions.ts` 向单栏菜单提供作用域内的操作 |
-| `src/obsidian/image-zoom.ts`、`src/obsidian/image-size.ts` | 图片滚轮手势、编辑和阅读视图的引用定位与尺寸写入 |
-| `src/obsidian/outline-title.ts` | 按大纲所绑定的笔记判断篇名，保留章节跳转，视图关闭或停用时撤回过滤 |
-| `src/obsidian/selection-toolbar.ts`、`src/obsidian/selection-tools.ts` | 编辑选区浮层、格式命令、文字颜色与跨行定位。沿用宿主 CodeMirror 实例 |
-| `src/obsidian/code-reader.ts`、`src/obsidian/code-format.ts` | 文件扩展名关联、只读 CodeMirror 视图、Prism 语法着色与独立代码行号。JSON 词库复用同一视图，按模式保留滚动位置，切换文件时清空状态 |
-| `src/obsidian/glossary.ts`、`glossary.test.ts` | 校验 v1 或旧数组，按完整分类路径分组、统计和只读排版。普通或损坏的 JSON 保持源码，验证同名与分类顺序、版本和字节上限 |
-| `src/obsidian/glossary-outline.ts`、`tests/obsidian/glossary.mjs` | 分类筛选、章节树、检索与词条锚点。code-reader 在当前标签与同文件的空大纲之间移动同一个目录，关闭和切换时清理，按标签恢复位置。用合成数据验证明暗、窄栏和跨领域跳转 |
-| `src/obsidian/note-tools.ts`、`src/obsidian/markdown-blocks.ts` | 粘贴事件、排版命令、受保护区域、预览确认与单次编辑事务。只处理当前编辑器 |
-| `src/obsidian/paste-cleanup.ts`、`src/obsidian/note-format.ts`、`note-tools.test.ts` | 8 条粘贴清理和 6 条排版规则，验证属性值、非空白字符、保护范围及实际变更与预览一致 |
-| `src/obsidian/toolbar-glass.ts`、`src/vendor/liquid-glass.ts` | 选区工具栏的共用玻璃、资源释放及外部着色器。验证明暗背景、停用、滚动、降级和构建包中的许可 |
-| `obsidian.test.ts`、`migration.test.ts`、`image-size.test.ts`、`selection-tools.test.ts` | 独立启停、资源清理、失败回退、并发保存、标签复用、迁移、命令目标、图片缩放与选区浮层回归测试 |
-| `migration/obsidian.mjs`、`install.mjs` | 迁移笔记库设置、工作区与已知命令快捷键，写入前备份并保留恢复入口 |
-
-网页工具之间禁止直接导入业务实现，只有入口负责装配。共享能力不得反向依赖具体功能。个人收藏、配对凭据、笔记库和测试宿主用户目录只留在本机。发布包只分发源文件列出的默认网址。修改宿主配置或迁移契约时核对本页及 [安装说明](README.md)。

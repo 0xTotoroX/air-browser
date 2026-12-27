@@ -1,77 +1,50 @@
-// [INPUT] Air 源码、静态素材、公开默认站点与 Bun
-// [OUTPUT] 可独立安装的 Chromium 或 Obsidian 插件
-// [ROLE] 只构建指定宿主，普通构建不写用户目录
+// [INPUT] 本仓库的源文件、静态资源与 Bun
+// [OUTPUT] 可独立安装的 Air 插件目录
+// [ROLE] 只写构建目录，不访问个人配置
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { browserManifest, browserScripts, browserStatic, featureIDs, icons, retiredFiles, zoneNames, zoneFile } from "./browser-package.mjs";
 
 const root = import.meta.dirname;
-const targets = {
-  browser: {
-    scripts: browserScripts,
-    files: { ...browserStatic, "default-bookmarks.json": "bookmarks.json" },
-    assets: Object.values(icons),
-    manifest: browserManifest,
-  },
-  obsidian: {
-    scripts: { "main.js": "obsidian-plugin.ts" },
-    options: ["--target=node", "--format=cjs", "--external=obsidian", "--external=electron", "--external=@electron/remote", "--external=@codemirror/view", "--external=@codemirror/state"],
-    files: { "obsidian.css": "styles.css" },
-    manifest: {
-      id: "air-library", name: "Air", version: "1.8.0", minAppVersion: "1.13.0",
-      description: "笔记库首页、网页入口、拖放、快捷操作、图片缩放、选区工具栏、代码预览、粘贴清理与笔记排版。",
-      author: "Totoro", isDesktopOnly: true,
-    },
-  },
-};
-
 const [name, ...extra] = process.argv.slice(2);
-if (!Object.hasOwn(targets, name) || extra.length) throw new Error("用法：node air/build.mjs <browser|obsidian>");
-const target = targets[name];
+if (name !== "browser" || extra.length) throw new Error("用法：node build.mjs browser");
 const output = path.join(root, "build", name);
 fs.mkdirSync(output, { recursive: true });
-for (const [file, entry] of Object.entries(target.scripts)) {
-  const options = target.options ?? [
-    "--target=browser", file === "newtab.js" ? "--format=esm" : "--format=iife",
-    "--define", "AIR_INCLUDED=" + JSON.stringify(featureIDs),
-  ];
+
+for (const [file, entry] of Object.entries(browserScripts)) {
   execFileSync(process.env.AIR_BUN || "bun", [
-    "build", path.join(root, "src", entry), "--outfile", path.join(output, file), ...options, "--minify",
+    "build", path.join(root, "src", entry), "--outfile", path.join(output, file),
+    "--target=browser", file === "newtab.js" ? "--format=esm" : "--format=iife",
+    "--define", "AIR_INCLUDED=" + JSON.stringify(featureIDs), "--minify",
   ], { stdio: "inherit" });
 }
-for (const [source, destination] of Object.entries(target.files)) {
+const files = { ...browserStatic, "default-bookmarks.json": "bookmarks.json" };
+for (const [source, destination] of Object.entries(files)) {
   const input = path.join(root, "src", source);
-  if (name === "browser" && destination.endsWith(".css")) {
+  if (destination.endsWith(".css")) {
     const {palette, switchStyle} = await import("./src/browser/ui/theme.mjs");
     const controls = destination === "tools.css" ? switchStyle : "";
     fs.writeFileSync(path.join(output, destination),
       `:root {${palette}}\n${controls}${fs.readFileSync(input, "utf8")}`);
   } else fs.copyFileSync(input, path.join(output, destination));
 }
-if (name === "obsidian") {
-  for (const feature of ["navigation", "images", "sync"]) {
-    const css = fs.readFileSync(path.join(root, "src/obsidian", feature, "style.css"), "utf8");
-    fs.appendFileSync(path.join(output, "styles.css"), "\n" + css + "\n");
-  }
-}
-for (const asset of target.assets ?? []) {
+for (const asset of Object.values(icons)) {
   const destination = path.join(output, asset);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.copyFileSync(path.join(root, "assets", asset), destination);
 }
-if (name === "browser") {
-  // MAIN 脚本不能同步读取扩展配置。每个站只登记一个带时区常量的静态入口。
-  const clock = execFileSync(process.env.AIR_BUN || "bun", [
-    "build", path.join(root, "src/browser/privacy/clock.ts"), "--target=browser", "--format=iife", "--minify",
-  ], {encoding:"utf8"});
-  if (!clock.includes("__AIR_ZONE__")) throw Error("网页时区入口缺失");
-  fs.mkdirSync(path.join(output,"zones"), {recursive:true});
-  for (const zone of zoneNames) {
-    if (!/^[A-Za-z0-9_/-]+$/.test(zone)) throw Error("时区名称无效");
-    fs.writeFileSync(path.join(output,zoneFile(zone)),clock.replaceAll("__AIR_ZONE__",zone));
-  }
-  for (const script of retiredFiles) fs.rmSync(path.join(output, script), { force: true });
+
+// MAIN 脚本不能同步读取扩展配置。每个站只登记一个带时区常量的静态入口。
+const clock = execFileSync(process.env.AIR_BUN || "bun", [
+  "build", path.join(root, "src/browser/privacy/clock.ts"), "--target=browser", "--format=iife", "--minify",
+], {encoding:"utf8"});
+if (!clock.includes("__AIR_ZONE__")) throw Error("网页时区入口缺失");
+fs.mkdirSync(path.join(output,"zones"), {recursive:true});
+for (const zone of zoneNames) {
+  if (!/^[A-Za-z0-9_/-]+$/.test(zone)) throw Error("时区名称无效");
+  fs.writeFileSync(path.join(output,zoneFile(zone)),clock.replaceAll("__AIR_ZONE__",zone));
 }
-fs.writeFileSync(path.join(output, "manifest.json"), JSON.stringify(target.manifest, null, 2) + "\n");
+for (const script of retiredFiles) fs.rmSync(path.join(output, script), { force: true });
+fs.writeFileSync(path.join(output, "manifest.json"), JSON.stringify(browserManifest, null, 2) + "\n");
 console.log(output);

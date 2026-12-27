@@ -1,6 +1,6 @@
 // [INPUT] 明确选定的 ego 配置、已安装的 Air 目录
 // [OUTPUT] 专用安装的本机工具、原生通信登记与权限。通用包保持原权限
-// [ROLE] 由 air/install.mjs 在写入前调用，所有文件沿用同一套备份和回滚
+// [ROLE] 由 ./install.mjs 在写入前调用，所有文件沿用同一套备份和回滚
 // [PROTOCOL] 只允许一个已核对来源，不能改写其他扩展的登记
 import fs from "node:fs";
 import path from "node:path";

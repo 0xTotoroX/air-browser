@@ -1,0 +1,25 @@
+# Air Browser 的来源与致谢
+
+Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展拆分，保留[原项目的 MIT 许可](LICENSE)。构建和安装在本仓库内完成。
+
+## 网站增强
+
+编写页面规则时查阅了下列项目。部分定位网页元素的选择器相同或相似。Air 独立管理网站权限、启停、动态加载与样式撤销。
+
+| 项目 | 参考内容 | 上游许可与署名 |
+| --- | --- | --- |
+| [ithome purer](https://github.com/niefufeng/ithome-purer) | IT之家导航、新闻、文章及搜索页的布局 | niefufeng，项目说明标注 MIT |
+| [YouTube Row Fixer](https://github.com/sapondanaisriwan/youtube-row-fixer) | 视频网格、频道宽度和 Shorts 区域 | Sapondanai Sriwan，[MIT](LICENSES/youtube-row-fixer.txt) |
+| [Minimal Theme for Twitter / X](https://github.com/typefully/minimal-twitter) | 时间线布局、导航栏与浮动入口 | Mailbrew Inc，[MIT](LICENSES/minimal-twitter.txt) |
+
+## 功能与接口参考
+
+- [Dark Reader](https://github.com/darkreader/darkreader) 的深色显示和媒体保护思路。Air 使用自己的颜色规则，未集成 Dark Reader 引擎。
+- [Gloam Timezone Extension](https://github.com/Valaciel/Gloam-Timezone-Extension) 的按站点时区设计。Air 的日期和格式化处理独立实现，不打包该 GPL 项目的脚本。
+- WebRTC Network Limiter（The WebRTC project authors）的四种网络策略。Air 直接调用浏览器提供的隐私设置接口。
+- [Chromium](https://github.com/chromium/chromium) 的已保存标签组字段。具体格式和源文件见[本机核对](README.md#ego-lite-本机核对)。
+
+## 资源与可选本机组件
+
+- 早期字标使用 Rodrigo Fuenzalida 和 Nicolas Massi 的 Pirata One。仓库保留字体文件和 [SIL OFL 1.1](assets/fonts/OFL-PirataOne.txt)。当前首页使用系统字体 Georgia。
+- 通用包不包含 ego lite 核对程序。若分发经本机编译的核对程序，须随附 [LevelDB](https://github.com/google/leveldb/blob/main/LICENSE) 和 [Snappy](https://github.com/google/snappy/blob/main/COPYING) 各自的版权声明、许可和免责声明。
