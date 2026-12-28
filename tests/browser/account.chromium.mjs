@@ -123,15 +123,42 @@ try {
   });
   ctx.setDefaultTimeout(6500);
   ctx.on("weberror", (e) => errors.push(e.error().message));
+  const loads = [];
+  const oldThread = (i) =>
+    '<div data-testid="cellInnerDiv">' +
+    row("parent" + i, 3000 + i * 20, "新主题", "", true) +
+    '</div><div data-testid="cellInnerDiv">' +
+    row("old", 3000 + i * 20 + 8, template(i), "", true) +
+    "</div>";
+  const short = html("<ul data-virtualized>" + thread(1).replaceAll("sketch", "book") + "</ul>");
+  const turns = html(
+    '<section style="min-height:210vh">' +
+      oldThread(1) +
+      oldThread(2) +
+      '</section><script>window.addEventListener("scroll",()=>document.querySelector("section").innerHTML=' +
+      JSON.stringify([3, 4, 5, 6, 7, 8].map(oldThread).join("")) +
+      ",{once:true})</script>",
+  );
+  let priorMode = "cancel";
   await ctx.route(/^https?:/, (r) => {
     const url = r.request().url();
     if (!url.startsWith(origin) || !r.request().isNavigationRequest()) {
       external.push(r.request().resourceType());
       return r.abort();
     }
+    loads.push(new URL(url).pathname);
+    const hidden = html('<div style="height:200vh">正在载入公开回复</div>');
     return r.fulfill({
       contentType: "text/html; charset=utf-8",
-      body: url.includes("sketch/with_replies") ? profile : threadPage,
+      body: url.includes("sketch/with_replies")
+        ? profile
+        : url.includes("book/with_replies")
+          ? short
+          : url.includes("old/with_replies") && priorMode === "scroll"
+            ? turns
+            : url.includes("/with_replies")
+              ? hidden
+              : threadPage,
     });
   });
   const sw =
@@ -154,13 +181,11 @@ try {
     await settings.waitForFunction(() => document.querySelector("#report").textContent === "已保存");
   };
   await settings.locator("summary").filter({ hasText: "关注名单" }).click();
-  await settings
-    .locator("#followingFile")
-    .setInputFiles({
-      name: "follow.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify([{ handle: "Safe" }, { handle: "@safe" }])),
-    });
+  await settings.locator("#followingFile").setInputFiles({
+    name: "follow.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify([{ handle: "Safe" }, { handle: "@safe" }])),
+  });
   await settings.waitForFunction(() => document.querySelector("#following").value === "safe");
   await settings.getByText("仅标记", { exact: true }).click();
   await apply();
@@ -188,7 +213,7 @@ try {
   await shot(settings, "account-conditions");
   await settings.setViewportSize({ width: 1250, height: 850 });
   const page = await ctx.newPage();
-  await page.goto(origin + "sketch/with_replies");
+  await page.goto(origin + "home");
   const ax = await ctx.newCDPSession(page);
   const tree = async () => (await ax.send("Accessibility.getFullAXTree")).nodes.filter((n) => !n.ignored);
   const find = async (type, name) =>
@@ -197,8 +222,8 @@ try {
         n.role.value === type &&
         (typeof name === "string" ? n.name?.value === name : name.test(n.name?.value ?? "")),
     );
-  const until = async (fn, label) => {
-    for (let i = 0; i < 60; i++) {
+  const until = async (fn, label, limit = 90) => {
+    for (let i = 0; i < limit; i++) {
       let v = await fn();
       if (v) return v;
       await page.waitForTimeout(75);
@@ -213,6 +238,69 @@ try {
   };
   const panel = page.locator("[data-air-x-report]");
   const score = () => until(() => find("StaticText", "疑似 AI 回复"), "账号分析");
+  await page.locator("#u1350 [data-air-x-check]").waitFor();
+  const startTabs = ctx.pages().length;
+  const fromHere = await page.evaluate(() => scrollY);
+  assert.equal(loads.filter((p) => p.endsWith("/with_replies")).length, 0);
+  await page.locator("#u1350 [data-air-x-check]").click();
+  await panel.waitFor();
+  await until(() => find("StaticText", "正在分析公开回复"), "采样中");
+  await score();
+  await until(() => ctx.pages().length === startTabs, "清理后台临时页");
+  assert.equal(page.url(), origin + "home");
+  assert.equal(await page.evaluate(() => scrollY), fromHere);
+  assert.equal(await page.evaluate(() => document.hidden), false);
+  assert.ok(await find("StaticText", "24,000"));
+  assert.equal(loads.filter((p) => p.endsWith("/with_replies")).length, 1);
+  assert.equal(await page.locator("[data-air-x-folded]").count(), 0);
+  await shot(page, "analysis-at-source");
+  await page.keyboard.press("Escape");
+  await page.locator("#u1350 [data-air-x-check]").click();
+  await score();
+  await page.waitForTimeout(260);
+  assert.equal(ctx.pages().length, startTabs);
+  await page.keyboard.press("Escape");
+  await page.locator("#u1370 [data-air-x-check]").click();
+  await until(() => loads.includes("/old/with_replies"), "启动另一个账号的临时回复页");
+  await click("取消分析");
+  await until(() => ctx.pages().length === startTabs, "取消后清理");
+  assert.equal(await panel.count(), 0);
+  await page.evaluate(() => history.pushState({}, "", "/search?q=example"));
+  await page.locator("#u1370 [data-air-x-check]").waitFor();
+  await page.locator("#u1370 [data-air-x-check]").click();
+  await until(() => ctx.pages().length > startTabs, "搜索页入口");
+  await page.evaluate(() => history.pushState({}, "", "/messages"));
+  await until(() => ctx.pages().length === startTabs, "跳转后取消");
+  assert.equal(await panel.count(), 0);
+  console.log("通过 · 无需开启过滤、原位采样、会话内复用、取消、离开、搜索入口和焦点保持");
+  await page.goto(origin + "book/status/" + id(1301));
+  await page.locator("#u1370 [data-air-x-check]").click();
+  const jobTab = await until(
+    () => ctx.pages().find((p) => p.url().endsWith("/old/with_replies")),
+    "后台工作页",
+  );
+  await jobTab.bringToFront();
+  await jobTab.waitForTimeout(350);
+  assert(!jobTab.isClosed(), "用户接管的标签页不能被清理");
+  await page.bringToFront();
+  await until(() => find("StaticText", "未能完成分析"), "停止接管任务");
+  await jobTab.close();
+  await page.keyboard.press("Escape");
+  priorMode = "scroll";
+  await page.locator("#u1370 [data-air-x-check]").click();
+  await score();
+  assert.ok(await find("StaticText", /8 位作者的 8 条回复/));
+  await until(() => ctx.pages().length === startTabs, "滚动读取后退出");
+  await page.keyboard.press("Escape");
+  await page.locator("#u1301 [data-air-x-check]").click();
+  await until(() => find("StaticText", "正在分析公开回复"), "先显示采样进度");
+  await until(async () => await find("StaticText", "回复样本不足"), "少量数据不给分", 200);
+  assert(!(await find("StaticText", /\/ 100/)));
+  assert.ok(await find("button", "重新分析"));
+  await page.keyboard.press("Escape");
+  await until(() => ctx.pages().length === startTabs, "样本不足时清理");
+  console.log("通过 · 接管不关页、旧布局滚动新增、少样本不给分");
+  await page.goto(origin + "sketch/with_replies");
   await page.locator("[data-air-x-profile]").click();
   await panel.waitFor();
   await score();
@@ -252,7 +340,8 @@ try {
   assert(!(await find("button", /账号条件.*@unknown/)));
   assert(!(await find("button", /疑似引流.*@(safe|friend)/)));
   assert.equal(await page.locator("[data-air-x-folded]").count(), 0);
-  assert.equal(await page.locator("#u1301 [data-air-x-check]").count(), 0);
+  assert.equal(await page.locator("#u1301 [data-air-x-check]").count(), 1);
+  assert(await page.locator("#u1301").isVisible());
   await shot(page, "account-mark");
   await click(/疑似引流.*@bad/);
   await panel.waitFor();

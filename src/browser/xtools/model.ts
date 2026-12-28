@@ -1,5 +1,5 @@
 // [INPUT] X 可见推文、旧版回看快照
-// [OUTPUT] 规范的本地记录、筛选与可重复导入的历史
+// [OUTPUT] 规范的本地记录、图片与引用字段、跨语言检索及幂等导入
 // [ROLE] 纯数据边界，不使用网页提供的网址作为跳转目标
 
 export const caps = [3000, 10000, 30000, 100000];
@@ -10,6 +10,7 @@ export type Tweet = {
   name: string;
   text: string;
   quote: string;
+  quoteName?: string;
   context: string;
   image: boolean;
   video: boolean;
@@ -22,7 +23,7 @@ export function target(t: Tweet) {
   return "https://x.com/" + t.handle + "/status/" + t.id;
 }
 const str = (s: unknown, len = 12000) => (typeof s === "string" ? s.trim().slice(0, len) : "");
-function asset(raw: unknown) {
+export function asset(raw: unknown) {
   if (typeof raw !== "string" || raw.length > 4096) return "";
   const url = URL.parse(raw);
   return url?.protocol === "https:" &&
@@ -37,7 +38,9 @@ export function tweet(raw: any): Tweet {
   const id = str(raw?.id, 32),
     user = str(raw?.handle, 32).replace(/^@/, "");
   if (!/^\d{1,22}$/.test(id) || !handleRE.test(user)) throw Error("推文编号或账号不正确");
-  const media = Array.isArray(raw.media) ? raw.media.slice(0, 4).map(asset).filter(Boolean) : [];
+  const media = Array.isArray(raw.media)
+    ? [...new Set<string>(raw.media.slice(0, 16).map(asset).filter(Boolean))].slice(0, 4)
+    : [];
   const poster = (src: string) => /video_thumb|video_poster/i.test(src);
   return {
     id,
@@ -47,6 +50,9 @@ export function tweet(raw: any): Tweet {
     postedAt: str(raw.postedAt, 48),
     name: str(raw.name, 160) || user,
     text: str(raw.text),
+    ...(typeof raw.quote === "object" || typeof raw.quoteName === "string"
+      ? { quoteName: str(raw.quote?.name ?? raw.quoteName, 160) }
+      : {}),
     quote:
       typeof raw.quote === "object"
         ? [str(raw.quote?.name, 160), str(raw.quote?.text, 4000)].filter(Boolean).join(" · ")
@@ -85,6 +91,7 @@ export function combine(old: Visit | undefined, v: Visit, live = false): Visit {
     media: a.media.length ? a.media : b.media,
     text: a.text || b.text,
     quote: a.quote || b.quote,
+    quoteName: (a.quote ? a : b).quoteName,
     context: a.context || b.context,
     image: a.image || b.image,
     video: a.video || b.video,
@@ -94,6 +101,10 @@ export function combine(old: Visit | undefined, v: Visit, live = false): Visit {
   };
 }
 export const categories = ["全部", "图片", "视频", "引用", "转帖"];
+// Rewind for X 0.2.1 的中日文空格匹配（MIT，见 LICENSES/Rewind-for-X-MIT.txt）。
+const CJK = "\\u2e80-\\u9fff\\uac00-\\ud7af\\uf900-\\ufaff\\uff00-\\uffef";
+const NEAR_CJK = new RegExp(`(?<=[${CJK}])\\s+|\\s+(?=[${CJK}])`, "g");
+const norm = (s: string) => s.toLowerCase().replace(NEAR_CJK, "");
 export function matches(t: Tweet, kind: string, q: string) {
   return (
     (kind === "全部" ||
@@ -101,10 +112,7 @@ export function matches(t: Tweet, kind: string, q: string) {
       (kind === "视频" && t.video) ||
       (kind === "引用" && !!t.quote) ||
       (kind === "转帖" && !!t.context)) &&
-    (!q ||
-      [t.text, t.name, "@" + t.handle, t.quote, t.context].some((x) =>
-        x.toLowerCase().includes(q.toLowerCase()),
-      ))
+    (!q || [t.text, t.name, "@" + t.handle, t.quote, t.context].some((x) => norm(x).includes(norm(q))))
   );
 }
 export function unpack(data: any) {

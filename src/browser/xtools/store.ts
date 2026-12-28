@@ -1,5 +1,5 @@
 // [INPUT] 扩展页面或后台已校验的回看记录
-// [OUTPUT] 按最近浏览时间排序的本机历史和容量限制
+// [OUTPUT] 按最近浏览时间读取首屏或完整历史，维护容量限制
 // [ROLE] 跨窗口使用同一 IndexedDB 事务去重和裁剪，网页没有读取入口
 import { caps, combine, type Visit } from "./model";
 
@@ -87,5 +87,25 @@ export function removeHistory(id?: string) {
   return transaction("readwrite", async (rows) => {
     if (id === undefined) rows.clear();
     else rows.delete(id);
+  });
+}
+
+/** 抽屉先读第一屏，只有筛选或继续浏览时才需要完整索引。 */
+export function recentHistory(size: number) {
+  return transaction("readonly", async (rows) => {
+    const count = request(rows.count());
+    const items = await new Promise<Visit[]>((resolve, reject) => {
+      const records: Visit[] = [];
+      const req = rows.index("last").openCursor(null, "prev");
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return resolve(records);
+        records.push(cursor.value);
+        if (records.length >= size) resolve(records);
+        else cursor.continue();
+      };
+    });
+    return { items, count: await count };
   });
 }

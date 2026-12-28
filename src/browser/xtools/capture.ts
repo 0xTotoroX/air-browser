@@ -1,7 +1,9 @@
 // [INPUT] X 新旧布局、可见区域、回看与本地过滤选项、手动账号分析
-// [OUTPUT] 按需观察公开推文和账号，先过滤，再记录可见推文
+// [OUTPUT] 独立的帖子分析入口与历史抽屉，先过滤，再记录可见推文
 // [ROLE] 监听可见文档，切换路由、停用或重载后撤销观察与入口
 import { key, parseSite } from "../enhancements/config";
+import { allowSampling } from "./sampler";
+import { drawerHost, placeFallback } from "./drawer-host";
 import { folds } from "./filter";
 import { ruleKey, parseRules, scope, type Rules } from "./rules";
 import { tweet, type Tweet } from "./model";
@@ -48,12 +50,14 @@ export function extract(post: HTMLElement): Tweet | null {
   );
   const media = [
     ...post.querySelectorAll<HTMLImageElement | HTMLVideoElement>(
-      '[data-testid="tweetPhoto"] img,[id$="-attachments"] img[src*="/media/"],video[poster],img[src*="video_thumb"]',
+      '[data-testid="tweetPhoto"] img,[data-testid="card.wrapper"] img,[id$="-attachments"] img:not(.x-avatar img),video[poster],img[src*="video_thumb"]',
     ),
   ]
     .filter((el) => !el.closest(quoteFrame))
     .map((el) => (el instanceof HTMLVideoElement ? el.poster : el.currentSrc || el.src));
-  const avatar = own('[data-testid="Tweet-User-Avatar"] img,.x-avatar img')?.getAttribute("src");
+  const avatar = own(
+    '[data-testid="Tweet-User-Avatar"] img,.x-avatar img,img[alt="@' + match[1] + '" i]',
+  )?.getAttribute("src");
   const text = content(own(body));
   const quoted = quote
     ? {
@@ -61,7 +65,7 @@ export function extract(post: HTMLElement): Tweet | null {
         text: content(quote.querySelector(body) ?? quote.querySelector("[lang]")),
       }
     : null;
-  if (!text && !quoted && !image && !video) return null;
+  if (!text && !quoted && !image && !video && !media.length) return null;
   return tweet({
     id: match[2],
     handle: match[1],
@@ -82,6 +86,7 @@ function watch(
   record: boolean,
   active: Map<string, string>,
   following: unknown,
+  inspect: boolean,
   rules?: Rules,
 ) {
   const link = document.createElement("button");
@@ -108,7 +113,9 @@ function watch(
     link.title = "回看暂不可用，请检查 Air 权限或刷新网页";
     return false;
   };
-  const open = () => void send({ type: "air.x.open" });
+  const drawer = record ? drawerHost(signal, link, () => void send({ type: "air.x.open" })) : undefined;
+  const open = () => drawer?.toggle();
+  const navigationStyle = link.style.cssText;
   link.addEventListener(
     "click",
     (e) => {
@@ -126,6 +133,7 @@ function watch(
           !e.isTrusted ||
           e.repeat ||
           e.defaultPrevented ||
+          document.getElementById("x-rewind") ||
           !e.altKey ||
           !e.shiftKey ||
           e.ctrlKey ||
@@ -156,11 +164,11 @@ function watch(
   // 仅失效变动推文的快照。时间栏和页面外更新不应重复解析整条信息流。
   let cache = new WeakMap<HTMLElement, Tweet | null>();
   let dirty = true;
-  const local = folds(signal, rules, queue, following);
+  const local = folds(signal, rules, queue, following, inspect);
   let profileNeeded = false;
   function observe() {
     const place = scope(route);
-    const needed = profileNeeded || (record && route === "/home") || !!(place && rules?.[place]);
+    const needed = profileNeeded || (record && route === "/home") || !!(place && (inspect || rules?.[place]));
     for (const el of tracked)
       if (!el.isConnected || !needed || !el.matches(posts)) {
         observerView.unobserve(el);
@@ -183,9 +191,23 @@ function watch(
       'header nav a[href="/home"],[data-rail-overflow] nav a[href="/home"],nav[role="navigation"] a[href="/home"]',
     );
     const nav = home?.closest("nav");
-    if (record && nav) {
+    if (record && nav && nav.getClientRects().length) {
+      if (link.hasAttribute("data-air-fab")) {
+        link.removeAttribute("data-air-fab");
+        link.style.cssText = navigationStyle;
+      }
       if (!nav.contains(link)) nav.append(link);
       if (label.hidden !== nav.clientWidth < 158) label.hidden = nav.clientWidth < 158;
+    } else if (record && route === "/home" && document.body && !document.getElementById("x-rewind")) {
+      if (!link.hasAttribute("data-air-fab")) {
+        link.dataset.airFab = "";
+        link.style.cssText =
+          navigationStyle +
+          ";position:fixed;z-index:2147482999;box-shadow:0 2px 16px #0002;background:Canvas;color:CanvasText;border:1px solid #8884;border-radius:16px;";
+      }
+      if (!label.hidden) label.hidden = true;
+      if (link.parentElement !== document.body) document.body.append(link);
+      placeFallback(link);
     } else link.remove();
   }
   function scan() {
@@ -195,6 +217,7 @@ function watch(
     if (route !== location.pathname) {
       active.clear();
       dirty = true;
+      drawer?.close(false);
       route = location.pathname;
       cache = new WeakMap();
     }
@@ -323,6 +346,7 @@ function watch(
 
 export function timelineTools(signal: AbortSignal) {
   if (chrome.extension.inIncognitoContext) return;
+  allowSampling(signal, extract);
   const active = new Map<string, string>();
   const configKey = key("x");
   let current: AbortController | undefined;
@@ -343,7 +367,7 @@ export function timelineTools(signal: AbortSignal) {
         console.warn("Air 未应用无效的本地过滤规则");
       }
     }
-    const next = JSON.stringify({ enabled: x.enabled, record, rules });
+    const next = JSON.stringify({ enabled: x.enabled, inspect: x.inspect, record, rules });
     if (next === prior) return;
     prior = next;
     current?.abort();
@@ -351,7 +375,7 @@ export function timelineTools(signal: AbortSignal) {
     local = undefined;
     if (x.enabled) {
       current = new AbortController();
-      local = watch(current.signal, record, active, data[followKey], rules);
+      local = watch(current.signal, record, active, data[followKey], x.inspect, rules);
     }
   }
   const refresh = () =>

@@ -20,6 +20,7 @@ export const browserScripts = {
   "web-ithome.js": "browser/enhancements/ithome.ts",
   "web-youtube.js": "browser/enhancements/youtube.ts",
   "filters.js": "browser/xtools/preferences.ts",
+  "rewind-drawer.js": "browser/xtools/drawer.ts",
   "rewind.js": "browser/xtools/view.ts",
   "web-x.js": "browser/enhancements/x.ts",
   "zone-watch.js": "browser/privacy/watch.ts",
@@ -29,6 +30,10 @@ export const browserScripts = {
   ...(featureIDs.includes("image-preview") ? { "hover.js": "browser/entries/hover.ts" } : {}),
 };
 export const browserStatic = {
+  "../LICENSES/Rewind-for-X-MIT.txt":"LICENSES/Rewind-for-X-MIT.txt",
+  "browser/xtools/rewind-cards.css": "rewind-cards.css",
+  "browser/xtools/rewind-drawer.css": "rewind-drawer.css",
+  "browser/xtools/rewind-drawer.html": "rewind-drawer.html",
   "../LICENSES/FeedSieve-MIT.txt":"LICENSES/FeedSieve-MIT.txt",
   "../LICENSES/LoreLab-Air-MIT.txt":"LICENSES/LoreLab-Air-MIT.txt",
   "browser/xtools/filters.html": "filters.html",
@@ -65,6 +70,11 @@ export const browserManifest = {
       ...(id === "_execute_action" ? {} : {description}),
       ...(key ? {suggested_key:{default:"Alt+Shift+"+key, mac:"MacCtrl+Shift+"+key}} : {}),
     }])),
+  // 仅允许 X 嵌入空壳。回看数据由通过顶层文档一次性核对的扩展页读取。
+  web_accessible_resources: [{
+    resources:["rewind-drawer.html"],
+    matches:["https://x.com/*","https://twitter.com/*","https://mobile.twitter.com/*"],
+  }],
   permissions: ["favicon", "activeTab", "scripting", "storage"],
   optional_permissions: ["tabs", "tabGroups", "alarms", "privacy"],
   optional_host_permissions: ["https://*/*", "http://*/*"],

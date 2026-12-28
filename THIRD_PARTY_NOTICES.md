@@ -24,11 +24,17 @@ Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展
 
 - [本地行为分析](src/browser/xtools/radar.ts) 改编自 [passive-ai-radar.ts](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/packages/detector/src/passive-ai-radar.ts) 和同目录的 normalize.ts、detect.ts。内联文本与账号规范化，去掉云端分流。Air 独立处理页面取样、资料核对、保护名单和提示。
 - [引流与虚假赠送短语](src/browser/xtools/phrases.ts) 仅取 [official.json](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/community/keyword-packs/official.json) 的两个分类和短语（版本 2026.11.08.1）。Air 在本机结合上下文判断。没有附带社区账号数据、在线订阅或第三方模型调用。
+- [回复采集器](src/browser/xtools/collector.ts) 改编自 [evidence.ts](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/apps/extension/src/lib/ai-check/evidence.ts)，保留短链处理、发布时间换算、去重、样本阈值和目标作者上限。[后台采样](src/browser/xtools/sampler.ts) 改编自 [ai-check-runner.ts](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/apps/extension/src/lib/ai-check/ai-check-runner.ts)，保留分批观察、滚动与停滞退出。改为只读新旧页面中已加载的公开回复，使用独立临时页和本地评分，未接入接口拦截、投票、上报或云端检测。
 - 标记、可撤回折叠及个人关键词导入参考 FeedSieve 的交互与导出格式。
 
-## 功能与接口参考
+## Rewind for X
 
-- [Rewind for X 推文回看](https://chromewebstore.google.com/detail/ejigodeghgpnkcicikcfmhiedgdecdal) 0.2.1 的首页可见范围、搜索筛选及旧记录字段。Air 自行实现页面观察、去重、IndexedDB 存储和管理界面，未打包该扩展的代码、图标或 OCR 资源。
+[Rewind for X 0.2.1](https://github.com/yetone/rewind-for-x) · Copyright (c) 2026 yetone · [MIT 许可全文](LICENSES/Rewind-for-X-MIT.txt)，随扩展分发。
+
+- 复用并适配 [content.js](https://github.com/yetone/rewind-for-x/blob/main/content.js) 的抽屉布局、控件图形、时间分组、中日文检索、入口避让、头像、引用与媒体卡片。对应 [抽屉](src/browser/xtools/drawer.ts)、[入口](src/browser/xtools/drawer-host.ts)、[图文卡片](src/browser/xtools/cards.ts)、[检索](src/browser/xtools/model.ts)、rewind-drawer.html、rewind-drawer.css 和 rewind-cards.css。上游页面脚本的 Git 文件标识为 `43fe17c969c93d7ecef2cb778cb2eb62ad15ab72`。
+- 保留 Air 的站点授权、隔离展示、可见性判断、IndexedDB 存储及独立管理页。未分发原版品牌图标、OCR 组件和模型。
+
+## 功能与接口参考
 
 - [Dark Reader](https://github.com/darkreader/darkreader) 的深色显示和媒体保护思路。Air 使用自己的颜色规则，未集成 Dark Reader 引擎。
 - [Gloam Timezone Extension](https://github.com/Valaciel/Gloam-Timezone-Extension) 的按站点时区设计。Air 的日期和格式化处理独立实现，不打包该 GPL 项目的脚本。

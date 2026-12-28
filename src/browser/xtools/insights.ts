@@ -1,12 +1,20 @@
 // [INPUT] 顶层帖子的公开回复、原帖标识、公开时间与目标作者
 // [OUTPUT] 账号样本数、重复度、异常行为及可解释的本地嫌疑分
-// [ROLE] 每个标签页存有限样本，未核实的关系不拼接，样本不足不定性
-import { evaluatePassiveAiRadar, type PassiveAiSample } from "./radar";
+// [ROLE] 使用 FeedSieve 的采集器和评分器，样本不足不定性
+import { evaluatePassiveAiRadar } from "./radar";
+import {
+  ReplyCollector,
+  snowflakeMs,
+  MIN_REPLIES,
+  MIN_AUTHORS,
+  MAX_REPLIES,
+  type Observation,
+} from "./collector";
+export type { Observation } from "./collector";
 
-export const minSamples = 6,
-  minTargets = 4,
-  maxSamples = 20;
-export type Observation = PassiveAiSample & { id: string; targetAuthor: string; parent?: string };
+export const minSamples = MIN_REPLIES,
+  minTargets = MIN_AUTHORS,
+  maxSamples = MAX_REPLIES * 2;
 export type Insight = {
   count: number;
   targets: number;
@@ -21,34 +29,19 @@ export function postTime(id: string, iso?: string, now = Date.now()) {
   const time = Date.parse(iso ?? "");
   if (time >= Date.UTC(2006, 2) && time <= now + 60000) return time;
   if (!/^\d{17,20}$/.test(id)) return;
-  const ms = Number(BigInt(id) >> 22n) + 1288834974657;
+  const ms = snowflakeMs(id);
+  if (!ms) return;
   if (ms <= now + 60000 && ms >= Date.UTC(2011, 0)) return ms;
 }
 export function summarize(samples: Observation[]): Insight {
-  const perTarget = new Map<string, number>(),
-    seen = new Set<string>(),
-    parents = new Set<string>();
-  const selected: Observation[] = [];
-  for (const s of [...samples].sort((a, b) => b.createdAt - a.createdAt)) {
-    const target = s.targetAuthor.toLowerCase(),
-      n = perTarget.get(target) ?? 0;
-    if (
-      !target ||
-      !s.text.trim() ||
-      !Number.isFinite(s.createdAt) ||
-      seen.has(s.id) ||
-      n >= 2 ||
-      (s.parent && parents.has(s.parent))
-    )
-      continue;
-    perTarget.set(target, n + 1);
-    seen.add(s.id);
-    if (s.parent) parents.add(s.parent);
-    selected.push(s);
-    if (selected.length === maxSamples) break;
-  }
-  const count = selected.length,
-    targets = perTarget.size;
+  const collector = new ReplyCollector();
+  collector.observe([...samples].sort((a, b) => b.createdAt - a.createdAt));
+  return describe(collector);
+}
+export function describe(collector: ReplyCollector): Insight {
+  const count = collector.size,
+    targets = collector.authorCount(),
+    selected = collector.passiveSamples();
   const verdict = evaluatePassiveAiRadar(selected, { minSamples });
   const { templateRepetition, fastReplyRatio } = verdict.features;
   const base = {
@@ -57,8 +50,7 @@ export function summarize(samples: Observation[]): Insight {
     repetition: Math.round(100 * templateRepetition),
     fast: fastReplyRatio === null ? null : Math.round(100 * fastReplyRatio),
   };
-  if (count < minSamples || targets < minTargets)
-    return { ...base, verdict: "few", details: [], strong: false };
+  if (!collector.enough) return { ...base, verdict: "few", details: [], strong: false };
   const { score, reasons, confidence } = verdict;
   // 单一行为（例如字数一致）不能替代多个独立证据。
   const decision = verdict.verdict === "suspect_ai" && reasons.length < 2 ? "uncertain" : verdict.verdict;

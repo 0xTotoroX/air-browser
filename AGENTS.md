@@ -4,6 +4,12 @@
 
 先读[使用与安装](README.md)。界面变更查[设计系统](DESIGN.md)与[验收范围](DESIGN.md#按影响范围验收)。本项目独立构建、测试和发布，不引用相邻仓库中的源文件。以 browser-package.mjs 管理浏览器入口、资源和安装文件清单。保留用户扩展身份、收藏和排序。网页工具之间禁止直接导入业务实现，只有入口负责装配。
 
+## 合并已有插件
+
+- 优先核对原作者仓库、对应版本和许可。在许可允许的范围内优先复用原版代码和交互。保留现有数据、权限边界和站点适配，先找可接入的模块，只为缺口写代码。
+- 在 [来源与致谢](THIRD_PARTY_NOTICES.md) 写明上游、版本、复用部分和修改边界，按许可随包附上版权、许可及必要通知。源码、素材、数据和依赖分别确认，不能仅凭有公开仓库就复制。
+- 用同一批样本和同一用户动作对照原版。以能直接看到内容、完成操作、退出和恢复为验收依据。无法沿用原交互时说明差异和原因。
+
 ## 验证
 
 从根目录运行 `node build.mjs browser` 和 `bun test --timeout 30000`。宿主验证使用隔离环境。升级或迁移时确认已保留原用户数据。个人内容、凭据、测试资料及本机路径不得提交。引入第三方代码或资源时核对来源及许可，更新[第三方说明](THIRD_PARTY_NOTICES.md)并核验分发内容。
@@ -23,7 +29,7 @@
 | [权限回读](src/browser/core/grant.ts) | 在明确的开启动作中核对授权，未确认及时退出，不影响其他工具 |
 | [浏览器工具](README.md#网页工具) · `src/browser/core/` | settings.ts 管理逐项配置和写入锁，shortcuts.ts 处理键码与输入保护，sites.ts 管理授权。dispatch.ts 只操作已核对的标签和文档，page.ts 在隔离环境控制每个功能的挂载、取消和清理 |
 | [网站增强](README.md#网站增强) · [配置](src/browser/enhancements/config.ts)、[后台](src/browser/enhancements/background.ts)、[设置页](src/browser/options/enhancements.ts) | 每站独立保存和申请权限。后台只接受设置页的单项写入，管理登记、补装和撤销。入口随 [浏览器清单](browser-package.mjs) 打包 |
-| [X 本地工具](src/browser/xtools/AGENTS.md) · [账号分析与过滤](README.md#x-本地智能过滤) · [回看](README.md#x-浏览历史) | 公开资料与回复分析、关注保护、手动屏蔽、标记和折叠、首页回看。回看独立开关，折叠先于记录。后台核对站点权限，不向网页返回私人记录 |
+| [X 本地工具](src/browser/xtools/AGENTS.md) · [账号分析与过滤](README.md#x-本地智能过滤) · [回看](README.md#x-浏览历史) | 原位账号分析与临时采样、关注保护、手动屏蔽、标记和折叠、首页回看与抽屉。回看独立开关，折叠先于记录。后台核对站点权限，不向网页返回私人记录 |
 | [站内样式](src/browser/enhancements/page.ts) · [IT之家](src/browser/enhancements/ithome.ts)、[YouTube](src/browser/enhancements/youtube.ts)、[X](src/browser/enhancements/x.ts) | 独立顶层脚本按路径和选项生成本地样式。页面切换和停用只撤回自己的效果。验证见 [规则测试](browser-enhancements.test.ts) 与 [隔离验收](tests/browser/enhancements.chromium.mjs) |
 | [网络与隐私](README.md#网络与隐私) · `src/browser/privacy/`、`options/network.ts` | rules.ts 解析站点，timezone.ts 按权限维护独立登记，clock.ts 由 build.mjs 按 zones.json 生成静态时区脚本，watch.ts 在规则变化时释放当前页。webrtc.ts 单独申请隐私权限、核对控制权和实际策略，关闭只撤销自身设置。测试见 `browser-privacy.test.ts`、`tests/browser/privacy.chromium.mjs` |
 | [标签页管理](README.md#标签页管理) · `src/browser/tabs/` | model.ts 只计算临时任务和重复项，controller.ts 核对页面后切换、标记或复用，view.ts 接入首页搜索。preferences.ts 核对可选权限和本机设置，background.ts 协调会话清理和定时器，idle.ts 只检查获准的后台网页。site-groups.ts 判断同站候选，grouping.ts 在单独开启后串行复核、复用或新建原生组，持久化防重摘要。禁止删除普通网页、跨窗移动或改名已有组。测试见 `browser-tabs.test.ts`、`tests/browser/tabs.chromium.mjs` 与 `tests/browser/grouping.chromium.mjs` |

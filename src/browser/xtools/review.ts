@@ -1,4 +1,4 @@
-// [INPUT] 本页公开帖、明确的用户关系、启用范围和用户主动查看账号的操作
+// [INPUT] 本页公开帖、用户关系、主动采样操作与临时回复页返回的统计
 // [OUTPUT] 按作者合并的资料、会话评分、主页与回复旁的账号分析入口
 // [ROLE] 控制取样生命周期；未开启过滤时只按需分析，不自动读写会话判断
 import { type Facts, matchAccount } from "./account";
@@ -15,7 +15,7 @@ import {
   type ContextPost,
 } from "./profile";
 import { handles } from "./protection";
-import { reportPanel, trigger } from "./report";
+import { reportPanel, trigger, type ReportProgress } from "./report";
 import { scope, type Rules } from "./rules";
 
 export function review(signal: AbortSignal, rules: Rules | undefined, queue: () => void) {
@@ -29,6 +29,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
   const allowed = new Set(rules?.allowed),
     blocked = new Set(rules?.blocked);
   const pending = new Set<string>();
+  const checked = new Set<string>();
   const auto = !!rules?.ai && rules.mode !== "manual";
   let saved = new Set<string>(),
     self: string | undefined,
@@ -57,7 +58,8 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     const current = evidence.report(user, partial);
     if (current && current.verdict !== "few") return current;
     const r = rated.get(user);
-    return r && Date.now() - r.at < 6 * 3600_000 ? r.summary : current;
+    if (!r || Date.now() - r.at >= 6 * 3600_000) return current;
+    return current && r.summary.verdict === "few" && current.count >= r.summary.count ? current : r.summary;
   }
   function account(user: string) {
     const row = facts.get(user) ?? { handle: user };
@@ -70,6 +72,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     if (explanation) matches.unshift(explanation);
     return {
       facts: row,
+      progress: status,
       analysis: details(handle, true),
       enabled: !!rules,
       blocked: blocked.has(handle),
@@ -81,11 +84,73 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     if (!rules || (block && protect(handle)) || signal.aborted) return Promise.resolve(false);
     return chrome.runtime.sendMessage({ type: "air.x.block", handle, block }) as Promise<boolean>;
   }
-  const panel = reportPanel(signal, lookup, edit, queue);
-  function open(user: string, source?: HTMLElement, flag = "") {
+  let job: chrome.runtime.Port | undefined,
+    launch = 0;
+  let status: ReportProgress | undefined;
+  function stop() {
+    clearTimeout(launch);
+    launch = 0;
+    const previous = job;
+    job = undefined;
+    status = undefined;
+    previous?.disconnect();
+  }
+  function update(next?: ReportProgress) {
+    status = next;
+    panel.refresh();
+  }
+  function request(user: string, force = false) {
+    if (signal.aborted || panel.current() !== user) return;
+    stop();
+    const previous = details(user, true);
+    if (!force && previous && previous.verdict !== "few") return update();
+    update({ state: "reading", count: previous?.count ?? 0 });
+    const port = (job = chrome.runtime.connect({ name: "air.x.request" }));
+    function fail(why: string) {
+      if (job !== port) return;
+      stop();
+      update({ state: "failed", why });
+    }
+    port.onDisconnect.addListener(() => fail("unavailable"));
+    port.onMessage.addListener((msg) => {
+      if (job !== port || signal.aborted || panel.current() !== user) return;
+      if (msg.type === "progress") {
+        update({ state: "reading", count: msg.count });
+        return;
+      }
+      if (msg.type !== "done") return fail(msg.why || "unavailable");
+      const summary = msg.summary as Insight;
+      if (msg.facts?.handle === user) merge(msg.facts);
+      const before = details(user, true);
+      if (
+        !before ||
+        summary.verdict !== "few" ||
+        (before.verdict === "few" && summary.count >= before.count)
+      ) {
+        rated.set(user, { summary, at: Date.now() });
+        checked.add(user);
+        if (auto && !protect(user) && summary.verdict !== "few")
+          void chrome.runtime
+            .sendMessage({ type: "air.x.ratings", update: [[user, summary]] })
+            .catch(() => {});
+      }
+      stop();
+      update(summary.verdict === "few" ? { state: "short", count: summary.count } : undefined);
+      queue();
+    });
+    port.postMessage({ user });
+  }
+  const panel = reportPanel(signal, lookup, edit, queue, stop, (user) => request(user, true));
+  function open(user: string, source?: HTMLElement, flag = "", collect = true) {
+    stop();
     explanation = causes[flag] ?? "";
     requested = user;
+    const known = details(user, true);
+    if (collect && (!known || known.verdict === "few"))
+      status = { state: "reading", count: known?.count ?? 0 };
     panel.open(user, source);
+    // 先让本页完整扫描一次。已有可用结论时不打开新标签。
+    if (collect) launch = window.setTimeout(() => request(user), 140);
   }
   function message(
     msg: { type: string },
@@ -229,7 +294,11 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
         })
         .catch(() => {});
     }
-    while (rated.size > 160) rated.delete(rated.keys().next().value!);
+    while (rated.size > 160) {
+      const oldest = rated.keys().next().value!;
+      rated.delete(oldest);
+      checked.delete(oldest);
+    }
     panel.refresh();
   }
   function decorate(row: ContextPost, flag: string) {
@@ -248,6 +317,10 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     if (!existing) {
       existing = { ...trigger(handle, (b) => open(handle, b, existing?.flag)), flag, id: t.id, handle };
       triggers.set(post, existing);
+    }
+    if (!flag && checked.has(handle) && !protect(handle)) {
+      const summary = details(handle);
+      if (summary?.score !== undefined) flag = "AI 嫌疑 " + summary.score;
     }
     existing.flag = flag;
     existing.update(flag);

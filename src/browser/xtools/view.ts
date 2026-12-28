@@ -1,9 +1,10 @@
 // [INPUT] 扩展本机历史、搜索和管理操作、用户选择的导入文件
 // [OUTPUT] X 推文列表、时间分组、筛选和可恢复的 JSON 导出
-// [ROLE] 仅在扩展页显示私人数据，纯文本渲染，不加载远程资源
+// [ROLE] 独立管理页与回看抽屉复用同一张卡片，只延迟请求受信的 X 图片源
 import { el, text, button } from "../ui/controls";
 import { readSite } from "../enhancements/config";
-import { caps, categories, matches, target, unpack, type Visit } from "./model";
+import { card as rewindCard } from "./cards";
+import { caps, categories, matches, unpack, type Visit } from "./model";
 import { readHistory, removeHistory, changeLimit, importHistory } from "./store";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -59,6 +60,9 @@ async function perform(work: () => Promise<string>) {
   report.textContent = "";
   try {
     const result = await work();
+    const updates = new BroadcastChannel("air.x.history");
+    updates.postMessage("changed");
+    updates.close();
     await refresh();
     report.textContent = result;
   } catch (e) {
@@ -78,37 +82,7 @@ function card(t: Visit) {
       await removeHistory(t.id);
       return "已删除这条记录";
     });
-  const author = el("div", { className: "author" }, [
-    text("strong", t.name),
-    text("span", "@" + t.handle),
-    when,
-    remove,
-  ]);
-  const link = el("a", {
-    className: "body",
-    attrs: { href: target(t), target: "_blank", rel: "noopener noreferrer" },
-  });
-  link.append(t.text || "打开原推文");
-  if (t.quote) link.append(text("span", t.quote, "quote"));
-  article.append(author, link);
-  const tags = [t.image && "图片", t.video && "视频", t.context && "转帖"].filter(Boolean);
-  const types = text("p", tags.join(" · "), "types");
-  if (t.media.length) {
-    const show = button("从原站加载预览", undefined, "查看缩略图");
-    show.onclick = () => {
-      const previews = el("div", { className: "previews" });
-      for (const url of t.media) {
-        const img = el("img", {
-          attrs: { alt: "原图不可用", referrerpolicy: "no-referrer", loading: "lazy", src: url },
-        });
-        previews.append(img);
-      }
-      article.append(previews);
-      show.remove();
-    };
-    types.append(show);
-  }
-  if (tags.length || t.media.length) article.append(types);
+  article.append(rewindCard(t), el("div", { className: "author" }, [when, remove]));
   return article;
 }
 function append() {

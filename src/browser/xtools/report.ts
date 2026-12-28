@@ -1,5 +1,5 @@
 // [INPUT] 当前作者的公开资料、受保护状态和本地统计
-// [OUTPUT] 账号分析按钮、可关闭的报告与可撤回的本地屏蔽操作
+// [OUTPUT] 在原帖显示可取消的采样进度、本地报告、重试与撤回屏蔽
 // [ROLE] 封闭影子树隔离页面样式。仅可信点击能改变名单或访问公开回复
 import { button, el, text } from "../ui/controls";
 import { palette } from "../ui/theme.mjs";
@@ -42,6 +42,7 @@ export function trigger(handle: string, open: (source: HTMLElement) => void, pro
   );
   const label = "分析 @" + handle + " 的账号";
   const b = button(label, "account");
+  b.title = label + " · 样本不足时临时打开后台回复页，仅在本机分析";
   const title = text("span", profile ? "账号分析" : "");
   b.append(title);
   b.addEventListener("click", (e) => {
@@ -60,7 +61,9 @@ export function trigger(handle: string, open: (source: HTMLElement) => void, pro
     },
   };
 }
+export type ReportProgress = { state: "reading" | "short"; count: number } | { state: "failed"; why: string };
 export type Report = {
+  progress?: ReportProgress;
   facts: Facts;
   analysis?: Insight;
   enabled: boolean;
@@ -73,6 +76,8 @@ export function reportPanel(
   lookup: (handle: string) => Report,
   edit: (handle: string, block: boolean) => Promise<boolean>,
   queue: () => void,
+  cancel: () => void,
+  retry: (user: string) => void,
 ) {
   const { node, root } = host(
     "report",
@@ -110,7 +115,9 @@ export function reportPanel(
     err = text("p", "", "error");
   const action = el("button", { type: "button" }),
     link = el("a", { text: "查看公开回复", attrs: { target: "_blank", rel: "noopener noreferrer" } });
-  const footer = el("footer", {}, [link, action]);
+  const fetchButton = el("button", { type: "button" });
+  const footer = el("footer", {}, [link, fetchButton, action]);
+  hint.setAttribute("role", "status");
   const dialog = el("section", { attrs: { role: "dialog", "aria-label": "X 账号分析" } }, [
     el("header", {}, [heading, close]),
     summary,
@@ -127,6 +134,7 @@ export function reportPanel(
     prior = "",
     busy = false;
   function hide(restore = true) {
+    cancel();
     current = "";
     prior = "";
     node.remove();
@@ -166,6 +174,34 @@ export function reportPanel(
         " 位作者。" +
         (viewing ? "向下浏览可补充样本。" : "")
       : "取自对 " + targets + " 位作者的 " + count + " 条回复。分数表示可疑程度，不是概率。";
+    const progress = data.progress;
+    if (progress?.state === "reading") {
+      title.textContent = "正在分析公开回复";
+      score.textContent = "";
+      hint.textContent = "已读取 " + progress.count + " 条。正在后台补充样本，关闭即可取消。";
+    } else if (progress?.state === "failed") {
+      title.textContent = "未能完成分析";
+      hint.textContent =
+        progress.why === "taken"
+          ? "你已接管回复页，Air 已停止读取。"
+          : progress.why === "timeout"
+            ? "读取超时，稍后可重试。"
+            : progress.why === "redirect"
+              ? "X 没有打开此账号的公开回复。"
+              : "暂时读不到公开回复，请检查登录状态或稍后重试。";
+    } else if (progress?.state === "short" && few) {
+      title.textContent = "回复样本不足";
+      hint.textContent =
+        "已读到 " +
+        count +
+        " 条有效回复，涉及 " +
+        targets +
+        " 位作者。至少需要 " +
+        minSamples +
+        " 条、" +
+        minTargets +
+        " 位作者才评分。";
+    }
     const evidence = [...matches, ...(a?.details ?? [])];
     reasons.replaceChildren(...evidence.map((s) => el("li", { text: s })));
     reasons.hidden = !evidence.length;
@@ -195,9 +231,21 @@ export function reportPanel(
     action.hidden = !data.enabled || (!!protectedBy && !blocked);
     action.textContent = blocked ? "取消屏蔽" : "本地屏蔽";
     link.href = "/" + current + "/with_replies";
-    link.hidden = viewing;
-    footer.hidden = link.hidden && action.hidden;
+    link.hidden = viewing || progress?.state === "reading";
+    fetchButton.textContent =
+      progress?.state === "reading"
+        ? "取消分析"
+        : progress?.state === "failed"
+          ? "重试"
+          : !progress && few
+            ? "分析账号"
+            : "重新分析";
   }
+  fetchButton.onclick = (e) => {
+    if (!e.isTrusted || !current || signal.aborted) return;
+    if (lookup(current).progress?.state === "reading") hide();
+    else retry(current);
+  };
   action.onclick = async (e) => {
     if (!e.isTrusted || busy || signal.aborted || !current || !node.isConnected) return;
     const user = current,

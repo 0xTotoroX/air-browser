@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- [INPUT] 已核对的 Air 入口与本地历史
+     [OUTPUT] 右侧回看抽屉
+     [ROLE] 源自 Rewind for X 0.2.1，Copyright (c) 2026 yetone，MIT -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>刚刚看过 · Air</title>
+    <link rel="stylesheet" href="rewind-drawer.css" />
+    <link rel="stylesheet" href="rewind-cards.css" />
+    <script defer src="rewind-drawer.js"></script>
+  </head>
+  <body>
+    <aside hidden class="panel" role="dialog" aria-label="刚刚看过">
+      <header>
+        <div class="row">
+          <h2>刚刚看过</h2>
+          <span class="count"></span><span class="spacer"></span>
+          <a href="rewind.html" target="_blank" rel="noopener noreferrer" class="icon manage">管理</a>
+          <button class="icon close" aria-label="关闭" title="关闭">
+            <svg class="" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4Z"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="field">
+          <input
+            class="search"
+            aria-label="搜索历史"
+            type="search"
+            placeholder="搜索"
+            autocomplete="off"
+            spellcheck="false"
+          /><svg class="lead" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M10.25 3.75a6.5 6.5 0 1 0 3.96 11.65l4.32 4.32 1.41-1.41-4.32-4.32A6.5 6.5 0 0 0 10.25 3.75Zm-4.5 6.5a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0Z"
+            />
+          </svg>
+        </div>
+
+        <div class="chips" role="group" aria-label="内容类型"></div>
+      </header>
+      <div class="list" role="region" aria-label="浏览记录" tabindex="0"></div>
+    </aside>
+  </body>
+</html>

@@ -1,5 +1,5 @@
 // [INPUT] X 顶层页推文、过滤统计、账号操作、关注保护和会话评分
-// [OUTPUT] 分别核对回看与过滤授权，串行写入扩展本地设置
+// [OUTPUT] 分别核对回看、过滤和按需账号分析，管理临时页与扩展本机设置
 // [ROLE] 仅接受授权站点的顶层文档，不向网页返回回看记录或正文
 import { catalog, readSite } from "../enhancements/config";
 import { tweet } from "./model";
@@ -7,10 +7,14 @@ import { saveVisit } from "./store";
 import { reasons, scope, statsKey, ruleKey, parseRules } from "./rules";
 import { blockLocally, mergeFollows } from "./protection";
 import { profileOf } from "./profile";
+import { registerSampling } from "./sample-job";
+import { registerDrawer } from "./drawer-host";
 import { ratings, registerCleanup } from "./session";
 
 export function registerRewind() {
   registerCleanup();
+  registerDrawer();
+  registerSampling();
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (
       !["air.x.seen", "air.x.open", "air.x.hits", "air.x.follow", "air.x.block", "air.x.ratings"].includes(

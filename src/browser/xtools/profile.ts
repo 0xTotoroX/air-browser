@@ -235,7 +235,15 @@ export function replySample(
   const cell = post.closest(
     '[data-testid="cellInnerDiv"],[data-slot="conversation"],[data-conversation-id],ul[data-virtualized] > li[data-index]',
   );
-  const adjacent = previous && cell?.contains(previous.post) ? previous.t : undefined;
+  // FeedSieve 在旧版回复页按相邻帖子配对。新版必须同属一个会话项。
+  const legacy =
+    !!previous &&
+    cell?.matches('[data-testid="cellInnerDiv"]') &&
+    cell.previousElementSibling?.contains(previous.post) &&
+    location.pathname.toLowerCase() === "/" + t.handle.toLowerCase() + "/with_replies" &&
+    previous.post.matches("article") &&
+    post.matches("article");
+  const adjacent = previous && (cell?.contains(previous.post) || legacy) ? previous.t : undefined;
   // 详情页底部常混有推荐帖，没有明确回复关系时不能推断其目标或延迟。
   const source = [adjacent, target || parent ? root : undefined].find(
     (x) =>

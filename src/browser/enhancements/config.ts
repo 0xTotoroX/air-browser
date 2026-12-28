@@ -39,6 +39,7 @@ export const catalog = {
       grok:{label:"隐藏 Grok 悬浮入口",initial:true},
       counts:{label:"隐藏回复、转发和点赞数",initial:false},
       views:{label:"隐藏浏览量",initial:false},
+      inspect:{label:"帖子时间旁显示账号分析",initial:true},
       record:{label:"记录首页浏览历史",initial:false},
       filter:{label:"本地智能过滤",initial:false},
     },

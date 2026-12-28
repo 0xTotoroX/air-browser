@@ -65,7 +65,6 @@ h1 {
 #total,
 #state,
 .author,
-.types,
 .when {
   font-size: 14px;
   color: var(--muted);
@@ -121,52 +120,44 @@ h2 {
   margin: 30px 0 0;
 }
 article {
-  padding: 18px 0;
-  overflow-wrap: anywhere;
+  --field: var(--hover);
+  --edge: var(--line);
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
 }
 article + article {
   border-top: 1px solid var(--line);
 }
+article .card {
+  align-items: flex-start;
+  border: 0;
+  padding: 18px 0 8px;
+}
+article .card .text {
+  display: block;
+  overflow: visible;
+}
+article .card .media {
+  max-width: 580px;
+}
+article .card .meta {
+  align-items: baseline;
+}
+article .card .ago {
+  font-size: 14px;
+}
 .author {
+  margin: 0 0 10px 52px;
   gap: 9px;
   flex-wrap: wrap;
 }
-.author strong {
-  font-weight: 600;
-  font-size: 16px;
-  color: var(--ink);
-}
 .author button {
   font-size: 14px;
-  padding: 3px 8px;
+  padding: 4px 8px;
 }
 .author button:hover {
   color: var(--danger);
-}
-.body {
-  display: block;
-  white-space: pre-wrap;
-  padding: 6px 0;
-  line-height: 1.7;
-}
-.body:hover {
-  background: transparent;
-  color: var(--accent);
-}
-.quote {
-  display: block;
-  color: var(--muted);
-  font-size: 15px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  margin-top: 8px;
-}
-.types {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 4px;
 }
 #more {
   display: block;
@@ -187,35 +178,11 @@ article + article {
   #filters button {
     padding: 5px 9px;
   }
-  .author .when {
-    order: 4;
-    flex-basis: 100%;
-  }
+
   .actions button {
     padding-inline: 9px;
   }
   #filters {
     gap: 0;
   }
-}
-
-.types {
-  align-items: center;
-}
-.types button {
-  font-size: 14px;
-  padding: 3px 7px;
-  color: var(--accent);
-}
-.previews {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-.previews img {
-  border-radius: 10px;
-  max-width: 100%;
-  max-height: 320px;
-  object-fit: contain;
 }
