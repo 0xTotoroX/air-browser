@@ -1,9 +1,8 @@
-// Generated design kit · sha256 ff1a121ba15395214d3d1dcd32c1f16d7124b82bd8105c00829a0bae663954d7 · edit the shared template only
+// Generated design kit · sha256 d595863d197f1fbf22509cf127ba730a9f8a1b5fed7a2710c5e701fe14aa3439 · edit the shared template only
 /*
  * [INPUT] 项目自带的样例、主题、来源与状态定义
  * [OUTPUT] 单文件离线设计手册与可检查的场景目录
- * [ROLE] 独立开发工具，生成时嵌入样例，产品无需加载
- * [POS] 设计手册共用展示层
+ * [ROLE] 设计手册的共用展示层，生成时嵌入样例，产品无需加载
  * [PROTOCOL] 同步工具维护此文件，项目差异只写在入口与样例中
  */
 import { readFileSync, mkdirSync, writeFileSync, realpathSync } from 'node:fs';

@@ -89,7 +89,7 @@ LoreLab 在设置中使用独立的对话图标和名称。页面标题直接写
 
 ## 离线设计手册
 
-在源码根目录运行 `node scripts/design.mjs`，打开 `artifacts/design-system/index.html`。[样例](scripts/design-sample.ts)使用实际开关、图标、按钮及[设置页样式](src/browser/ui/tools.css)，不加载浏览器扩展，也不申请权限。色卡来自当前控件的[主题变量](src/browser/ui/theme.mjs)。
+在源码根目录运行 `node scripts/design.mjs`，打开 `artifacts/design-system/index.html`。[手册目录](design/AGENTS.md)将状态、数据和控件分开。[样例](design/examples/index.ts)使用实际开关、图标、按钮及[设置页样式](src/browser/ui/tools.css)，不加载浏览器扩展，也不申请权限。色卡来自当前控件的[主题变量](src/browser/ui/theme.mjs)。
 
 | 选择与原因 | 验证动作 | 必须避免 |
 | --- | --- | --- |

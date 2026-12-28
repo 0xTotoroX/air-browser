@@ -15,7 +15,7 @@ bun test --timeout 30000
 
 构建目录为 `build/browser/`。安装和升级沿用原来的扩展目录和身份。阅读测试需要 Chromium，路径见[隔离验收](#隔离验收)。
 
-运行 `node scripts/design.mjs`，打开 `artifacts/design-system/index.html` 查看[离线设计手册](DESIGN.md#离线设计手册)。可试用网页工具开关和模拟授权，不会改变浏览器权限。
+运行 `node scripts/design.mjs`，打开 `artifacts/design-system/index.html` 查看[离线设计手册](DESIGN.md#离线设计手册)。开发入口见[设计目录](design/AGENTS.md)。可试用网页工具开关和模拟授权，不会改变浏览器权限。
 
 ## 浏览器
 

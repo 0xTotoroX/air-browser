@@ -1,0 +1,6 @@
+/*
+ * [INPUT] 设置页的原生样式
+ * [OUTPUT] 样例边距与宽度上限
+ * [ROLE] 只约束手册的承载区域
+ */
+#panel {padding: 20px; max-width: 640px; margin: auto}
