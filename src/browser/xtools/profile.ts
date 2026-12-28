@@ -245,9 +245,9 @@ export function replySample(
   if (!target && root && post.matches('[data-is-reply="true"]')) target = root.handle.toLowerCase();
   let parent = /^\d{1,22}$/.test(post.dataset.parentId || "") ? post.dataset.parentId : undefined;
   const cell = post.closest(
-    '[data-testid="cellInnerDiv"],[data-slot="conversation"],[data-conversation-id],ul[data-virtualized] > li[data-index]',
+    '[data-testid="cellInnerDiv"],[data-slot="conversation"],[data-conversation-id],ul[data-virtualized] > li[data-index],ul > li[data-index][data-key]',
   );
-  // FeedSieve 在旧版回复页按相邻帖子配对。新版必须同属一个会话项。
+  // 旧版沿用 FeedSieve 的相邻配对。新版初始 HTML 尚无虚拟列表标记，两种结构均要求同一会话项。
   const legacy =
     !!previous &&
     cell?.matches('[data-testid="cellInnerDiv"]') &&

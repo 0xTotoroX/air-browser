@@ -20,7 +20,7 @@ function sleep(ms: number, signal: AbortSignal) {
     signal.addEventListener("abort", finish, { once: true });
   });
 }
-export function publicReplies(owner: string, extract: (el: HTMLElement) => Tweet | null) {
+export function publicReplies(owner: string, extract: (el: HTMLElement, staged?: Element) => Tweet | null) {
   const samples: Observation[] = [];
   let previous: ContextPost | undefined;
   for (const post of document.querySelectorAll<HTMLElement>(posts)) {
@@ -29,7 +29,20 @@ export function publicReplies(owner: string, extract: (el: HTMLElement) => Tweet
       post.closest(quoteFrame + ',aside,[role=dialog],[data-testid="sidebarColumn"]')
     )
       continue;
-    const t = extract(post);
+    // 只在用户点选的临时公开回复页中处理 X 的流式首屏。不能放宽首页回看、
+    // 单条隐藏、折叠、广告及引用的排除。载入后同一批内容仍会按帖子编号去重。
+    const item = post.closest("ul > li[data-index][data-key]");
+    const shell = item?.closest('div[id^="S:"][hidden]');
+    const staged =
+      item &&
+      shell &&
+      !shell.parentElement?.closest("[hidden]") &&
+      [...item.querySelectorAll(posts)].filter(
+        (n) => !n.parentElement?.closest(posts) && !n.closest(quoteFrame),
+      ).length === 2
+        ? shell
+        : undefined;
+    const t = extract(post, staged);
     if (!t) {
       previous = undefined;
       continue;
@@ -47,7 +60,7 @@ async function collect(
   handle: string,
   signal: AbortSignal,
   send: (data: unknown) => void,
-  extract: (el: HTMLElement) => Tweet | null,
+  extract: (el: HTMLElement, staged?: Element) => Tweet | null,
 ) {
   const collector = new ReplyCollector(handle);
   const alive = () =>
@@ -56,9 +69,23 @@ async function collect(
     collector.observe(publicReplies(handle, extract));
     send({ type: "progress", count: collector.size, targets: collector.authorCount() });
   };
-  for (let i = 0; i < 12 && alive() && !document.querySelector(posts); i++) await sleep(500, signal);
-  if (!alive()) return;
-  await sleep(500, signal);
+  // 预渲染的公开回复可能在首帧后被虚拟列表替换。趁节点仍存在时取样。
+  const firstRows = new MutationObserver(() => {
+    if (alive() && !collector.enough && document.querySelector(posts)) {
+      collector.observe(publicReplies(handle, extract));
+      if (collector.enough) firstRows.disconnect();
+    }
+  });
+  firstRows.observe(document, { childList: true, subtree: true });
+  try {
+    observe();
+    for (let i = 0; i < 12 && alive() && !collector.enough && !document.querySelector(posts); i++)
+      await sleep(500, signal);
+    if (!alive()) return;
+    await sleep(500, signal);
+  } finally {
+    firstRows.disconnect();
+  }
   if (!alive()) return;
   const profile = readProfile(location.pathname)?.facts;
   observe();
@@ -89,7 +116,10 @@ async function collect(
     facts: { handle, followers, following, followed, joined, verified },
   });
 }
-export function allowSampling(signal: AbortSignal, extract: (el: HTMLElement) => Tweet | null) {
+export function allowSampling(
+  signal: AbortSignal,
+  extract: (el: HTMLElement, staged?: Element) => Tweet | null,
+) {
   if (!/^\/\w{1,15}\/with_replies\/?$/i.test(location.pathname) || window !== top) return;
   const port = chrome.runtime.connect({ name: "air.x.sampler" });
   const local = new AbortController();

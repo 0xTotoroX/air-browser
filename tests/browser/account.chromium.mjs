@@ -75,6 +75,16 @@ const profile = html(
     Array.from({ length: 10 }, (_, i) => thread(i + 1)).join("") +
     "</ul>",
 );
+// 新版 X 的初始回复页只有 li 的编号与 key，进入前台后才给 ul 增加虚拟化标志。
+const initialProfile = profile
+  .replace("<ul data-virtualized>", '<div hidden id="S:4"><ul>')
+  .replace("</ul>", "</ul></div>")
+  .replaceAll("<li data-index", '<li data-key="thread" data-index')
+  // X 同时有外层 role=article 和内层 article。只把外层计作一帖。
+  .replaceAll(
+    'class="by">',
+    'class="by"><article role="none"><button data-engagement-action="like"></button></article>',
+  );
 const threadPage = html(
   row("book", 1301, "欢迎参与讨论") +
     row("sketch", 1350, "读过了，感谢分享。") +
@@ -124,6 +134,7 @@ try {
   ctx.setDefaultTimeout(6500);
   ctx.on("weberror", (e) => errors.push(e.error().message));
   const loads = [];
+  let initialLoad = true;
   const oldThread = (i) =>
     '<div data-testid="cellInnerDiv">' +
     row("parent" + i, 3000 + i * 20, "新主题", "", true) +
@@ -151,7 +162,9 @@ try {
     return r.fulfill({
       contentType: "text/html; charset=utf-8",
       body: url.includes("sketch/with_replies")
-        ? profile
+        ? initialLoad
+          ? initialProfile
+          : profile
         : url.includes("book/with_replies")
           ? short
           : url.includes("old/with_replies") && priorMode === "scroll"
@@ -228,6 +241,10 @@ try {
       if (v) return v;
       await page.waitForTimeout(75);
     }
+    const status = (await tree())
+      .filter((n) => n.role.value === "StaticText" && /回复|读取|打开|重试|样本|点击|未能/.test(n.name.value))
+      .map((n) => n.name.value.slice(0, 65));
+    console.log("模拟页诊断", status, loads.slice(-4), errors);
     throw Error("未就绪：" + label);
   };
   const click = async (name) => {
@@ -246,6 +263,7 @@ try {
   await panel.waitFor();
   await until(() => find("StaticText", "正在分析公开回复"), "采样中");
   await score();
+  assert(await find("StaticText", /10 位作者的 10 条回复/));
   await until(() => ctx.pages().length === startTabs, "清理后台临时页");
   assert.equal(page.url(), origin + "home");
   assert.equal(await page.evaluate(() => scrollY), fromHere);
@@ -275,6 +293,7 @@ try {
   console.log("通过 · 无需开启过滤、原位采样、会话内复用、取消、离开、搜索入口和焦点保持");
   await page.goto(origin + "book/status/" + id(1301));
   await page.locator("#u1370 [data-air-x-check]").click();
+  initialLoad = false;
   const jobTab = await until(
     () => ctx.pages().find((p) => p.url().endsWith("/old/with_replies")),
     "后台工作页",

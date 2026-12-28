@@ -11,7 +11,7 @@ import { tweet, type Tweet } from "./model";
 import { posts, quoteFrame, postClock } from "./profile";
 import { followKey } from "./protection";
 const excluded =
-  '[data-testid="placementTracking"],[data-promoted="true"],[data-testid="promotedTweet"],[data-fs-hidden-tweet],[data-fs-custom-fold="1"],[hidden],[aria-hidden="true"]';
+  '[data-testid="placementTracking"],[data-promoted="true"],[data-testid="promotedTweet"],[data-fs-hidden-tweet],[data-fs-custom-fold="1"],[aria-hidden="true"]';
 function content(el: Element | null) {
   if (!el) return "";
   const clone = el.cloneNode(true) as Element;
@@ -22,7 +22,9 @@ function content(el: Element | null) {
   clone.querySelectorAll("br").forEach((n) => n.replaceWith("\n"));
   return clone.textContent?.trim() ?? "";
 }
-export function extract(post: HTMLElement): Tweet | null {
+export function extract(post: HTMLElement, staged?: Element): Tweet | null {
+  const hidden = post.closest("[hidden]");
+  if (hidden && hidden !== staged) return null;
   if (
     post.closest(excluded) ||
     post.querySelector(
