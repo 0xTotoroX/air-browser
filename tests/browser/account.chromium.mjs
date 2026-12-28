@@ -292,7 +292,23 @@ try {
   assert.ok(await find("StaticText", /8 位作者的 8 条回复/));
   await until(() => ctx.pages().length === startTabs, "滚动读取后退出");
   await page.keyboard.press("Escape");
-  await page.locator("#u1301 [data-air-x-check]").click();
+  // 当前 x-web 的详情主帖只有时间永久链接。正文和引用里也可出现相同地址。
+  await page.locator("#u1301").evaluate(
+    (post, href) => {
+      const main = document.createElement("article");
+      main.id = "u1301";
+      main.innerHTML =
+        '<a href="/book">作者</a><div lang="zh">示例主帖</div><div data-slot="embedded-tweet-frame"><a data-base-ui-tooltip-trigger href="' +
+        href +
+        '">引用时间</a></div><span><a data-base-ui-tooltip-trigger href="' +
+        href +
+        '">上午 9:20</a></span><button data-engagement-action="like">喜欢</button>';
+      post.replaceWith(main);
+    },
+    "/book/status/" + id(1301),
+  );
+  await page.locator("#u1301 > span [data-air-x-check]").click();
+  assert.equal(await page.locator("#u1301 [data-slot] [data-air-x-check]").count(), 0);
   await until(() => find("StaticText", "正在分析公开回复"), "先显示采样进度");
   await until(async () => await find("StaticText", "回复样本不足"), "少量数据不给分", 200);
   assert(!(await find("StaticText", /\/ 100/)));

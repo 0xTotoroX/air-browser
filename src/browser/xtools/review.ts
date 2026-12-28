@@ -11,7 +11,7 @@ import {
   selfHandle,
   profileOf,
   inspectable,
-  quoteFrame,
+  postClock,
   type ContextPost,
 } from "./profile";
 import { handles } from "./protection";
@@ -310,7 +310,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
       triggers.delete(post);
       existing = undefined;
     }
-    const time = [...post.querySelectorAll('time,[id$="-time"]')].find((x) => !x.closest(quoteFrame));
+    const time = postClock(post);
     if (!time) return;
     const anchor = time.closest("a,button") ?? time;
     if (!post.contains(anchor) || anchor === post) return;

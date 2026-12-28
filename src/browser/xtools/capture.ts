@@ -8,7 +8,7 @@ import { folds } from "./filter";
 import { ruleKey, parseRules, scope, type Rules } from "./rules";
 import { tweet, type Tweet } from "./model";
 
-import { posts, quoteFrame } from "./profile";
+import { posts, quoteFrame, postClock } from "./profile";
 import { followKey } from "./protection";
 const excluded =
   '[data-testid="placementTracking"],[data-promoted="true"],[data-testid="promotedTweet"],[data-fs-hidden-tweet],[data-fs-custom-fold="1"],[hidden],[aria-hidden="true"]';
@@ -31,7 +31,7 @@ export function extract(post: HTMLElement): Tweet | null {
   )
     return null;
   const own = (sel: string) => [...post.querySelectorAll(sel)].find((el) => !el.closest(quoteFrame)) ?? null;
-  const time = own('time,[id$="-time"]');
+  const time = postClock(post);
   if (!time) return null;
   const address = post.dataset.href || time.closest("a")?.getAttribute("href") || "";
   const match = address.match(/^\/([a-zA-Z0-9_]{1,15})\/status\/(\d{1,22})(?:[/?#]|$)/);
@@ -58,14 +58,17 @@ export function extract(post: HTMLElement): Tweet | null {
   const avatar = own(
     '[data-testid="Tweet-User-Avatar"] img,.x-avatar img,img[alt="@' + match[1] + '" i]',
   )?.getAttribute("src");
-  const text = content(own(body));
+  const focused =
+    time.matches("a[data-base-ui-tooltip-trigger]") &&
+    time.getAttribute("href")?.toLowerCase() === location.pathname.toLowerCase();
+  const text = content(own(body) ?? (focused ? own("div[lang]") : null));
   const quoted = quote
     ? {
         name: name(quote.querySelector(author) ?? quote.querySelector('[dir="auto"]:not([lang])')),
         text: content(quote.querySelector(body) ?? quote.querySelector("[lang]")),
       }
     : null;
-  if (!text && !quoted && !image && !video && !media.length) return null;
+  if (!text && !quoted && !image && !video && !media.length && !focused) return null;
   return tweet({
     id: match[2],
     handle: match[1],

@@ -23,6 +23,18 @@ export function inspectable(path: string) {
   const status = path.match(/^\/(\w{1,15})\/status\/\d+\/?$/);
   return profileOf(status ? "/" + status[1] : path);
 }
+// 新版详情主帖的时间是永久链接，没有单独的 time 标识。
+// 同时匹配当前路由和作者链接，排除引文里的同名链接。
+export function postClock(post: HTMLElement) {
+  const own = (selector: string) =>
+    [...post.querySelectorAll<HTMLElement>(selector)].find((el) => !el.closest(quoteFrame));
+  const regular = own('time,[id$="-time"]');
+  if (regular) return regular;
+  if (!post.matches("article")) return;
+  const current = location.pathname.match(/^\/(\w{1,15})\/status\/(\d{1,22})\/?$/);
+  if (!current || !own('a[href="/' + current[1] + '" i]')) return;
+  return own('a[data-base-ui-tooltip-trigger][href="/' + current[1] + "/status/" + current[2] + '" i]');
+}
 export function handleOf(raw?: string | null) {
   return raw
     ?.trim()
