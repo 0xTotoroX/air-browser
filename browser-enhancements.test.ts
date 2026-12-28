@@ -49,11 +49,20 @@ test("视频网格跟随内容宽度，宽屏和频道页各自服从选择",()=
   for(const p of ["/shorts/abc","/@sample/shorts"])expect(youtubeStyles(cfg,p,1400)).not.toContain("shorts/");
   expect(youtubeStyles(cfg,"/watch",1180)).not.toContain("--air-cols");
 });
-test("X 不改搜索、聊天、写作和设置，保留普通帖子与统计按钮",()=>{
+test("X 保留搜索布局、打开的会话、写作和设置，私信悬浮按钮可独立隐藏",()=>{
   const cfg=parseSite("x",null);
   expect(timelineStyles(cfg,"/home")).toContain("700px");
   expect(timelineStyles(cfg,"/home")).not.toContain("data-engagement-action");
-  for(const p of ["/search","/explore","/messages","/i/chat/abc","/compose/post","/settings/account","/i/grok"]) expect(timelineStyles(cfg,p)).toBe("");
+  expect(cfg.hideChat).toBe(true);
+  expect(timelineStyles({...cfg,hideChat:false},"/home")).not.toContain("icon-chat");
+  for(const path of ["/search","/explore"]){
+    const css=timelineStyles(cfg,path);
+    expect(css).toContain("icon-chat");
+    expect(css).not.toContain("primaryColumn");
+    expect(css).not.toContain("form[role=search]");
+    expect(timelineStyles({...cfg,hideChat:false},path)).toBe("");
+  }
+  for(const p of ["/messages","/i/chat/abc","/compose/post","/settings/account","/i/grok"]) expect(timelineStyles(cfg,p)).toBe("");
   expect(timelineStyles({...cfg,promoted:false},"/home")).not.toContain("placementTracking");
   expect(timelineStyles({...cfg,grok:false},"/home")).not.toContain("GrokDrawer");
 });

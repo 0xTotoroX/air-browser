@@ -37,6 +37,7 @@ export const catalog = {
       topics:{label:"隐藏推荐关注话题",initial:true},
       promoted:{label:"隐藏推广帖",initial:true},
       grok:{label:"隐藏 Grok 悬浮入口",initial:true},
+      hideChat:{label:"隐藏右下角私信按钮",initial:true},
       counts:{label:"隐藏回复、转发和点赞数",initial:false},
       views:{label:"隐藏浏览量",initial:false},
       inspect:{label:"帖子时间旁显示账号分析",initial:true},

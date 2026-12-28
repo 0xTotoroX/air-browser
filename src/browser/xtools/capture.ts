@@ -1,5 +1,5 @@
 // [INPUT] X 新旧布局、可见区域、回看与本地过滤选项、手动账号分析
-// [OUTPUT] 独立的帖子分析入口与历史抽屉，先过滤，再记录可见推文
+// [OUTPUT] 与 X 原生导航对齐的回看入口和账号分析，先过滤再记录可见推文
 // [ROLE] 监听可见文档，切换路由、停用或重载后撤销观察与入口
 import { key, parseSite } from "../enhancements/config";
 import { allowSampling } from "./sampler";
@@ -100,13 +100,18 @@ function watch(
   link.title = "浏览历史 · Alt + Shift + R";
   link.setAttribute("aria-label", "浏览历史");
   link.style.cssText =
-    "display:flex;align-items:center;gap:16px;max-width:100%;padding:12px;border-radius:30px;background:transparent;cursor:pointer;color:inherit;font:inherit;font-size:19px;border:none";
+    "display:flex;align-items:center;box-sizing:border-box;gap:20px;flex-shrink:0;max-width:100%;height:48px;min-width:48px;padding:10px;border-radius:999px;background:transparent;cursor:pointer;color:inherit;font:inherit;font-size:19px;border:none";
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.style.cssText =
-    "width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none";
+  // 复用 Rewind for X 0.2.1 的实心轮廓，按 X 的 24 格画布、20 格图形比例裁掉图标留白。
+  // Copyright (c) 2026 yetone · MIT · LICENSES/Rewind-for-X-MIT.txt
+  svg.setAttribute("viewBox", "1.8 1.8 20.4 20.4");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.cssText = "display:block;width:28px;height:28px;fill:currentColor;stroke:none;flex:none";
   const path = document.createElementNS(svg.namespaceURI, "path");
-  path.setAttribute("d", "M3 5v5h5M3.5 10a8.7 8.7 0 1 1 1 6M12 7v5l3 2");
+  path.setAttribute(
+    "d",
+    "M12 3.5a8.5 8.5 0 1 1-8.3 10.3h2.06A6.5 6.5 0 1 0 7.4 7.4L10 10H3.5V3.5l2.5 2.5A8.47 8.47 0 0 1 12 3.5Zm-1 4.25h1.75v4.27l3.13 1.8-.88 1.52-4-2.31V7.75Z",
+  );
   svg.append(path);
   const label = document.createElement("span");
   label.textContent = "浏览历史";
@@ -191,6 +196,33 @@ function watch(
   }
 
   let route = location.pathname;
+  let measured: Element | null = null;
+  // 跟随导航的原生尺寸变化。回看按钮本身不参与测量，避免布局反馈。
+  function syncIcon() {
+    if (!measured) return;
+    const iconSize = measured.getBoundingClientRect().width;
+    const rowHeight = measured.closest("a")?.getBoundingClientRect().height;
+    if (!rowHeight || iconSize < 16 || iconSize > 40 || rowHeight < iconSize || rowHeight > 72) return;
+    const size = Math.round(iconSize),
+      h = Math.round(rowHeight);
+    svg.style.width = svg.style.height = size + "px";
+    link.style.height = link.style.minWidth = h + "px";
+    link.style.padding = (h - size) / 2 + "px";
+  }
+  const nativeSize = new ResizeObserver(syncIcon);
+  function followIcon(reference: Element | null) {
+    if (measured === reference) return;
+    nativeSize.disconnect();
+    measured = reference;
+    if (!reference) {
+      svg.style.width = svg.style.height = "28px";
+      return;
+    }
+    nativeSize.observe(reference);
+    const row = reference.closest("a");
+    if (row) nativeSize.observe(row);
+    syncIcon();
+  }
   function mountNavigation() {
     const home = document.querySelector(
       'header nav a[href="/home"],[data-rail-overflow] nav a[href="/home"],nav[role="navigation"] a[href="/home"]',
@@ -201,10 +233,12 @@ function watch(
         link.removeAttribute("data-air-fab");
         link.style.cssText = navigationStyle;
       }
+      followIcon(home?.querySelector("svg") ?? nav.querySelector('a[href="/explore"] svg'));
       if (!nav.contains(link)) nav.append(link);
       if (label.hidden !== nav.clientWidth < 158) label.hidden = nav.clientWidth < 158;
     } else if (record && route === "/home" && document.body && !document.getElementById("x-rewind")) {
       if (!link.hasAttribute("data-air-fab")) {
+        followIcon(null);
         link.dataset.airFab = "";
         link.style.cssText =
           navigationStyle +
@@ -213,7 +247,10 @@ function watch(
       if (!label.hidden) label.hidden = true;
       if (link.parentElement !== document.body) document.body.append(link);
       placeFallback(link);
-    } else link.remove();
+    } else {
+      followIcon(null);
+      link.remove();
+    }
   }
   function scan() {
     frame = 0;
@@ -339,6 +376,7 @@ function watch(
     () => {
       observer.disconnect();
       observerView.disconnect();
+      nativeSize.disconnect();
       cancelAnimationFrame(frame);
       link.remove();
     },

@@ -1,5 +1,5 @@
 // [INPUT] 浏览器构建目录、临时资料和无网络的三站合成文档
-// [OUTPUT] 从真实选项开关到样式、动态内容、退出还原与重启后的回读
+// [OUTPUT] 核对设置与动态效果、导航图标、滚动定位、停用还原和重启后的回读
 // [ROLE] 网站增强的隔离宿主验收，不依赖私人账号
 // [PROTOCOL] 仅在临时副本预授权限，拦截所有网页请求，不打开日常资料
 import assert from "node:assert/strict";
@@ -73,6 +73,97 @@ async function enable(id,on=true) {
   await wait(async()=>await opts.locator('[data-website="'+id+'"] .line').count()>1===on);
   assert.equal(await opts.locator("#notice").isVisible(),false);
 }
+async function checkXLayout(tab) {
+  // 模拟新版 X 的内层粘性定位和超出搜索框的背景，向上滚时 X 会重写两端偏移。
+  await tab.evaluate(()=>{
+    const style=document.createElement("style");
+    style.textContent=`
+      nav{width:72px;display:flex;flex-direction:column;align-items:center}
+      nav a{width:48px;height:48px;display:grid;place-items:center}
+      nav svg{width:28px;height:28px}
+      .feed main{height:4400px;border-right:1px solid gray;box-sizing:border-box}
+      aside {height:100%;display:flex;flex-direction:column}
+      aside>div{height:100%}
+      aside .sticky{position:sticky;top:0;--sidebar-pad:24px}
+      #pin{width:100%;display:flex;flex-direction:column}
+      #search-zone{margin-top:-12px;padding:12px 0 8px}
+      #search-zone::before{content:"";position:absolute;inset:0 -24px;background:white}
+      form{position:relative;margin:0}
+      form input{width:100%;box-sizing:border-box;min-width:0;height:40px}
+      #proposals{position:absolute;top:48px;left:0;right:0;max-height:122px;overflow:auto;background:Canvas;color:CanvasText}
+      #chat{position:fixed;right:24px;bottom:24px}
+    `;
+    document.head.append(style);
+    document.querySelector("nav a").innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20"/></svg>';
+    document.querySelector("nav").insertAdjacentHTML("beforeend",'<a id="nav-chat" href="/i/chat"><svg data-icon="icon-chat"></svg></a>');
+    document.body.insertAdjacentHTML("beforeend",'<div id="chat" data-slot="xds-dock-window" data-closed><button data-slot="xds-dock-launcher" aria-expanded="false"><svg data-icon="icon-chat"></svg></button><div hidden data-closed data-slot="xds-dock-panel"></div></div>');
+    const pin=document.querySelector("aside > div > div"),zone=pin.firstElementChild;
+    pin.id="pin";pin.className="sticky";zone.id="search-zone";zone.className="sticky";
+    pin.style.cssText="top:0px;bottom:816px;";
+    const form=zone.querySelector("form");
+    form.insertAdjacentHTML("beforeend",'<div id="proposals" role="listbox" hidden><div style="height:460px">搜索建议</div></div>');
+    form.querySelector("input").onfocus=()=>document.querySelector("#proposals").hidden=false;
+  });
+  const hide=opts.getByLabel("X · 隐藏右下角私信按钮");
+  assert(await hide.isChecked());
+  assert(!await tab.locator("#chat").isVisible());
+  assert(await tab.locator("#nav-chat").isVisible());
+  await tab.evaluate(()=>{
+    document.querySelector("#chat").removeAttribute("data-closed");
+    document.querySelector("#chat button").setAttribute("aria-expanded","true");
+  });
+  assert(await tab.locator("#chat").isVisible());
+  await tab.evaluate(()=>{document.querySelector("#chat").setAttribute("data-closed","")});
+  assert(await tab.locator("#chat").isVisible());
+  await tab.locator("#chat button").evaluate(b=>b.setAttribute("aria-expanded","false"));
+  assert(!await tab.locator("#chat").isVisible());
+  await opts.bringToFront();await hide.uncheck();
+  await tab.locator("#chat").waitFor();
+  await hide.check();await tab.locator("#chat").waitFor({state:"hidden"});
+  await opts.getByLabel("X · 记录首页浏览历史").check();
+  await tab.bringToFront();
+  const native=tab.locator('nav a[href="/home"] svg'),history=tab.locator("[data-air-rewind] svg");
+  await history.waitFor();
+  const compare=async()=>{
+    const a=await native.boundingBox(),b=await history.boundingBox();
+    return a&&b&&Math.abs(a.width-b.width)<.1&&Math.abs(a.height-b.height)<.1&&Math.abs(a.x-b.x)<.1;
+  };
+  await wait(compare);
+  await native.evaluate(svg=>{svg.style.width=svg.style.height="26px"});
+  await wait(compare);
+  await native.evaluate(svg=>{svg.style.width=svg.style.height="28px"});
+  await wait(compare);
+  const layout=()=>tab.evaluate(()=>{
+    const r=sel=>document.querySelector(sel).getBoundingClientRect(),m=r("main"),s=r("form"),list=r("#proposals");
+    return {scroll:scrollY,width:m.width,gap:s.left-m.right,top:s.top,left:s.left,right:s.right,drop:list.top,edge:list.left,
+      cover:getComputedStyle(document.querySelector("#search-zone"),"::before").content,focus:document.activeElement===document.querySelector("form input")};
+  });
+  await tab.locator("form input").focus();
+  for(const [view,col] of [[1388,700],[1080,700],[1024,800],[1600,600]]){
+    await opts.getByLabel("X · 时间线宽度").selectOption(String(col));
+    await tab.setViewportSize({width:view,height:805});
+    await wait(async()=>Math.abs((await layout()).width-col)<.2);
+    const first=await layout();
+    assert(first.gap>=10&&first.right<=view&&first.cover==="none",JSON.stringify(first));
+    for(const y of [968,734,908,577,721,0]){
+      await tab.evaluate(y=>{
+        scrollTo({top:y,behavior:"instant"});
+        const pin=document.querySelector("#pin");
+        pin.style.top=y?Math.min(772,y)+"px":"0px";
+        pin.style.bottom=(720-y)+"px";
+      },y);
+      const actual=await layout();
+      assert.equal(actual.scroll,y);assert(actual.focus);
+      for(const k of ["top","left","drop","edge"])assert(Math.abs(actual[k]-first[k])<.5,JSON.stringify({first,actual}));
+    }
+  }
+  await tab.locator("#proposals").evaluate(e=>e.scrollTop=88);
+  assert.equal(await tab.locator("#proposals").evaluate(e=>e.scrollTop),88);
+  await opts.getByLabel("X · 时间线宽度").selectOption("700");
+  await tab.setViewportSize({width:1360,height:850});
+  await wait(async()=>Math.abs((await layout()).width-700)<.2);
+  console.log("通过 · 回看图标跟随原生尺寸，四种宽度反复滚动搜索与建议不漂移，私信按钮独立启停与展开保护");
+}
 try {
   fs.cpSync(root,ext,{recursive:true});
   const mfFile=path.join(ext,"manifest.json"),mf=JSON.parse(fs.readFileSync(mfFile));
@@ -145,16 +236,21 @@ try {
   await opts.getByLabel("X · 隐藏回复、转发和点赞数").check();
   await xTab.locator("#ordinary span").waitFor({state:"hidden"});
   assert(await xTab.locator("#ordinary button").isVisible());
+  await checkXLayout(xTab);
   const legacy=await open("https://twitter.com/home");
   await legacy.locator('[data-testid="placementTracking"] article').waitFor({state:"hidden"});
   assert(await legacy.locator('[data-testid="primaryColumn"] > article').isVisible());
   await xTab.evaluate(()=>history.pushState({},"","/search?q=test"));
   await xTab.locator("aside section").waitFor();
+  assert(!await xTab.locator("#chat").isVisible());
   await xTab.evaluate(()=>history.back());
   await xTab.locator("aside section").waitFor({state:"hidden"});
   assert.equal(await untouched.evaluate(()=>document.adoptedStyleSheets.length),0);
   await enable("x",false);
   await xTab.locator("aside section").waitFor();
+  await xTab.locator("#chat").waitFor();
+  assert.equal(await xTab.locator("[data-air-rewind]").count(),0);
+  assert.equal(await xTab.locator("#pin").evaluate(el=>getComputedStyle(el).position),"sticky");
   console.log("通过 · X 两种结构、搜索、普通内容保留、追加推广、已打开的抽屉和非目标网站");
   for (const id of ["ithome","youtube","x"]) await enable(id);
   await opts.setViewportSize({width:375,height:810});

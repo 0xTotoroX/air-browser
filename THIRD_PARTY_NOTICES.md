@@ -31,7 +31,7 @@ Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展
 
 [Rewind for X 0.2.1](https://github.com/yetone/rewind-for-x) · Copyright (c) 2026 yetone · [MIT 许可全文](LICENSES/Rewind-for-X-MIT.txt)，随扩展分发。
 
-- 复用并适配 [content.js](https://github.com/yetone/rewind-for-x/blob/main/content.js) 的抽屉布局、控件图形、时间分组、中日文检索、入口避让、头像、引用与媒体卡片。对应 [抽屉](src/browser/xtools/drawer.ts)、[入口](src/browser/xtools/drawer-host.ts)、[图文卡片](src/browser/xtools/cards.ts)、[检索](src/browser/xtools/model.ts)、rewind-drawer.html、rewind-drawer.css 和 rewind-cards.css。上游页面脚本的 Git 文件标识为 `43fe17c969c93d7ecef2cb778cb2eb62ad15ab72`。
+- 复用并适配 [content.js](https://github.com/yetone/rewind-for-x/blob/main/content.js) 的抽屉布局、控件图形、时间分组、中日文检索、[回看图标](src/browser/xtools/capture.ts)、入口避让、头像、引用与媒体卡片。对应 [抽屉](src/browser/xtools/drawer.ts)、[入口](src/browser/xtools/drawer-host.ts)、[图文卡片](src/browser/xtools/cards.ts)、[检索](src/browser/xtools/model.ts)、rewind-drawer.html、rewind-drawer.css 和 rewind-cards.css。上游页面脚本的 Git 文件标识为 `43fe17c969c93d7ecef2cb778cb2eb62ad15ab72`。
 - 保留 Air 的站点授权、隔离展示、可见性判断、IndexedDB 存储及独立管理页。未分发原版品牌图标、OCR 组件和模型。
 
 ## 功能与接口参考
