@@ -174,6 +174,16 @@ Air 负责提供入口和启动权限。网页正文、选区、字幕、提示�
 
 主动总结会向所选模型发送对应网页正文、视频网址或已授权的字幕。本地总结通过本机 Codex 调用模型服务。向 Gemini 提供 B 站字幕需要另行确认，旧插件授权不会自动迁移。
 
+#### OpenCLI 浏览器连接
+
+只为需要本机 Soota 采集的安装启用。通用版不包含桥接程序或调试权限。专用版新装时在 `--lorelab` 后另加 `--opencli`。已有 LoreLab 的安装运行 `node install.mjs browser <原扩展目录> --upgrade --opencli`。构建使用本仓库的[固定版本](THIRD_PARTY_NOTICES.md#opencli-浏览器连接)，普通升级保留已选组件。命令行程序及本机登记仍由 LoreLab 维护。
+
+[浏览器调试权限](https://developer.chrome.com/docs/extensions/reference/api/permissions)只能在安装时声明，允许调试网页。只在信任本机 OpenCLI 环境时使用专用版。重新加载后，进入「Air 设置 → LoreLab」开启 LoreLab 和本机连接。首次使用子开关默认为关。换用原浏览器配置时先记下独立扩展显示的 8 位标识，停用独立扩展，在「沿用原 OpenCLI 浏览器标识」中保存，再开启「OpenCLI 浏览器连接」。原插件与 Air 不要同时使用同一标识。
+
+连接仅指向本机 `127.0.0.1:19825`。状态中的版本来自正在应答的服务。断开时可点「重新连接」，只让已登记的本机 LoreLab 连接 Soota，不提交内容。B 站字幕和分 P 继续由 LoreLab 获取。网页通过浏览器现有登录状态加载，桥接不提供 Cookie 接口。需要直接读取 Cookie 的部分 X、YouTube 命令受限。向 Gemini 发送字幕仍需独立授权。
+
+关闭子开关、LoreLab 或本机连接会断开。要一并移除调试权限，先关子开关，运行 `node install.mjs browser <原扩展目录> --upgrade --remove-opencli` 并重载。现有 LoreLab、其他工具和收藏保留。
+
 ### 网页工具
 
 在普通网页上点击工具栏图标，或用浏览器的「激活该扩展程序」快捷键打开右上角的 Air 面板。再次触发、按 Esc 或点击面板外即可收起。Mac 建议用 Control + Shift + A，Windows 建议用 Alt + Shift + A。键位只在「设置 → 快捷操作」中显示。
@@ -219,6 +229,7 @@ Air 只在本机记一个倍速，所有已授权的网站共用。通过 Air �
 
 - `node ./tests/browser/tools.chromium.mjs --color` 使用下方的 Playwright 与 Chromium 环境变量。在临时配置中预授权合成网站，核对明暗切换、图片和视频实际像素、阅读主题和滚动位置、跨站沿用、停用和撤回。普通网页工具测试仍单独运行。
 
+- `node tests/browser/opencli.chromium.mjs` 读取 `AIR_LORELAB` 指定的可信离线组件和 `AIR_OPENCLI_RUNTIME` 指定的独立安装（`node_modules/@jackwener/opencli`）。使用专用测试安装的依赖目录副本、临时浏览器配置、独立回环端口和合成站点，核对原版命令行、选集、自动重连与停用。浏览器环境变量见下文。
 - `node ./tests/browser/cookies.chromium.mjs` 使用临时配置与合成域名。测试副本预授虚构主机权限，Cookie 权限仍由编辑器申请。覆盖授权、增删改查、实时刷新、名称与路径迁移、清空确认、敏感记录、导入预览、格式偏好、勾选导出与撤权。
 - `node ./tests/browser/tabs.chromium.mjs` 使用下方的 Playwright 与 Chromium 环境变量，在临时配置中预授标签、分组和离线测试站点权限。验证跨窗搜索、任务、重复项、空白页保护、定时器和停用清理。自动化环境用模拟可见性检查休眠保护。
 - `node ./tests/browser/grouping.chromium.mjs` 使用同一个临时配置启动两次，验证原生分组门槛、连续开页、移出、改名、跨窗并发、关窗、重启防重和原组复用。

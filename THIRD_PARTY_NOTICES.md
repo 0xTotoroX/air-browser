@@ -8,6 +8,10 @@ Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展
 
 接入 LoreLab 时，离线组件随附 `lorelab/NOTICE.txt`，包含相应版权和 Markdown 渲染依赖许可。本机消息主机和命令行由 LoreLab 仓库单独维护，沿用各自许可。
 
+## OpenCLI 浏览器连接
+
+可选 LoreLab 组件复用 jackwener 和 OpenCLI 贡献者的 [Browser Bridge 1.0.29](https://github.com/jackwener/OpenCLI/tree/b5f7624f6fe6b77e13ea64216cb700a00c59b48d/extension)（OpenCLI v2.2.0，[Apache-2.0](vendor/opencli/LICENSE)）。[改动说明](vendor/opencli/NOTICE.txt)记录固定提交与原始文件摘要。保留连接协议、页面归属、命令去重、重连和空闲页。Air 限定可接受的采集请求，接管启停与状态，移除 Cookie 读取、文件操作、通用调试命令、全局日志转发及持久化回执正文。原品牌素材、弹窗、CLI 和各站点适配器不随 Air 发布。专用安装随附 `opencli/LICENSE` 和 `opencli/NOTICE.txt`。
+
 ## Cookie 管理
 
 参考 Christophe Gagnier（Moustachauve）的 [Cookie-Editor v1.13.0](https://github.com/Moustachauve/cookie-editor/tree/v1.13.0)（[GPL-3.0](https://github.com/Moustachauve/cookie-editor/blob/v1.13.0/LICENSE)）的站点列表、行内编辑流程与 JSON、Netscape、请求头格式。Air 未复制或分发该扩展的源码、图标或样式。Air 的[独立实现](src/browser/cookies/AGENTS.md)使用浏览器的 [cookies](https://developer.chrome.com/docs/extensions/reference/api/cookies) 和 [permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions) 接口，增加来源文档核对、受保护项只读和导入预览。

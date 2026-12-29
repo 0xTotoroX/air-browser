@@ -1,6 +1,7 @@
 // [INPUT] Air 选项页、LoreLab 状态与用户的开关操作
-// [OUTPUT] 显示、视频封面、本机连接和字幕转交的独立选择
+// [OUTPUT] 显示、视频封面、本机连接、OpenCLI 和字幕转交的独立选择
 // [ROLE] 权限只随主动启用申请，保留原扩展安装与所有数据
+import { bridgeSettings } from "./opencli/options";
 import { ensureAccess } from "../core/grant";
 import { button, el, text, toggle } from "../ui/controls";
 import {
@@ -74,6 +75,7 @@ export async function summarySettings(row: (title: string) => HTMLDivElement, co
         inspect.disabled = false;
       }
     };
+    await bridgeSettings(host,row,commit);
     line("允许把 B 站字幕发给 Gemini", stored[captionsKey] === true, (on) =>
       on ? chrome.storage.local.set({ [captionsKey]: true }) : chrome.storage.local.remove(captionsKey),
     );

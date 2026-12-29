@@ -26,6 +26,7 @@
 | `src/browser/ui/iris.mjs` | 仅浏览器 Air 使用的鸢尾紫色板，Obsidian 不依赖这个文件 |
 | [Air 吉祥物](src/browser/mascot/AGENTS.md) · [素材](assets/icons/) | 产品图标、独立的网页快捷入口、位置与主次动作 |
 | [LoreLab 接口](src/browser/soot/AGENTS.md) · [离线组件](lorelab-package.mjs) | 可选总结服务、工具栏动作、侧栏与授权，处理逻辑归 LoreLab |
+| [OpenCLI](src/browser/soot/opencli/AGENTS.md) · [安装清单](opencli-package.mjs) | 只随明确选择的 LoreLab 专用安装启用调试，独立开关、固定本机地址、原版采集会话和断开清理。通用安装不包含该权限 |
 | [权限回读](src/browser/core/grant.ts) | 在明确的开启动作中核对授权，未确认及时退出，不影响其他工具 |
 | [浏览器工具](README.md#网页工具) · `src/browser/core/` | settings.ts 管理逐项配置和写入锁，shortcuts.ts 处理键码与输入保护，sites.ts 管理授权。dispatch.ts 只操作已核对的标签和文档，page.ts 在隔离环境控制每个功能的挂载、取消和清理 |
 | [网站增强](README.md#网站增强) · [配置](src/browser/enhancements/config.ts)、[后台](src/browser/enhancements/background.ts)、[设置页](src/browser/options/enhancements.ts) | 每站独立保存和申请权限。后台只接受设置页的单项写入，管理登记、补装和撤销。入口随 [浏览器清单](browser-package.mjs) 打包 |

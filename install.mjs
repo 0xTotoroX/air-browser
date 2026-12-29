@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { prepareOpenCLI } from "./opencli-package.mjs";
 import { prepareLoreLab } from "./lorelab-package.mjs";
 import { browserFiles, retiredFiles } from "./browser-package.mjs";
 import { prepareGroupCheck, executable as groupChecker } from "./native-groups/install.mjs";
@@ -15,17 +16,20 @@ const refreshBrowser = args.includes("--upgrade");
 const egoIndex = args.indexOf("--ego-profile");
 const egoProfile = egoIndex < 0 ? undefined : args[egoIndex + 1];
 const removeCheck = args.includes("--remove-group-check");
+const opencli = args.includes("--opencli");
+const removeOpenCLI = args.includes("--remove-opencli");
 const loreIndex=args.indexOf("--lorelab");
 const loreBundle=loreIndex<0?undefined:args[loreIndex+1];
 const snapshotIndex = args.indexOf("--snapshot");
 const snapshotPath = snapshotIndex < 0 ? undefined : args[snapshotIndex + 1];
 if (target !== "browser" || !directory
+    || (removeOpenCLI && (opencli || !refreshBrowser))
     || (loreIndex >= 0 && (!loreBundle || loreBundle.startsWith("--")))
     || (snapshotIndex >= 0 && !snapshotPath)
     || (egoIndex >= 0 && (!refreshBrowser || !egoProfile || snapshotPath))
     || (removeCheck && !egoProfile)
-    || args.length !== Number(refreshBrowser) + (loreBundle ? 2 : 0) + (snapshotPath ? 2 : 0) + (egoProfile ? 2 : 0) + Number(removeCheck)) {
-  throw new Error("用法：node install.mjs browser <扩展目录> [--upgrade] [--lorelab <可信的 LoreLab 组件目录>] [--snapshot <Air 导出.json>] [--ego-profile <配置名> [--remove-group-check]]");
+    || args.length !== Number(refreshBrowser) + (loreBundle ? 2 : 0) + (snapshotPath ? 2 : 0) + (egoProfile ? 2 : 0) + Number(removeCheck) + Number(opencli) + Number(removeOpenCLI)) {
+  throw new Error("用法：node install.mjs browser <扩展目录> [--upgrade] [--lorelab <可信的 LoreLab 组件目录>] [--opencli | --remove-opencli] [--snapshot <Air 导出.json>] [--ego-profile <配置名> [--remove-group-check]]");
 }
 
 function readJSON(file) {
@@ -83,6 +87,7 @@ function installBrowser(source, destination) {
   }
   prepareGroupCheck(changes,destination,installed,egoProfile,removeCheck);
   prepareLoreLab(changes,destination,installed,loreBundle);
+  prepareOpenCLI(changes,destination,installed,opencli,removeOpenCLI);
   return changes;
 }
 

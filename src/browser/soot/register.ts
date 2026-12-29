@@ -1,6 +1,7 @@
 // [INPUT] LoreLab 开关、用户授权和当前扩展 ID
 // [OUTPUT] 两项内容脚本、专属侧栏和仅限本扩展发起的 Gemini 子框架规则
 // [ROLE] 串行切换并校验实际注册，停用时只撤销本模块的资源
+import { installed as hasOpenCLI } from "./opencli/config";
 import {
   bundled,
   frameOrigin,
@@ -144,6 +145,13 @@ export function registerSoot() {
   } catch {
     console.warn("LoreLab 组件无法加载，请重新安装组件");
     return;
+  }
+  if (hasOpenCLI()) {
+    try {
+      importScripts("opencli/bridge.js");
+    } catch {
+      console.warn("OpenCLI 组件无法加载，请检查 Air 专用安装");
+    }
   }
   const restore = () => void change().catch(() => console.warn("Air 未能恢复 LoreLab，请检查权限"));
   chrome.runtime.onInstalled.addListener(restore);

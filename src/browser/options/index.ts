@@ -11,6 +11,7 @@ import { actions, combo, speedKeys, validKeys, type SpeedCommand } from "../core
 import { button, dismiss, el, icon, showError, text, toggle, type Icon } from "../ui/controls";
 import { preferences, setPreference, type Preferences } from "../tabs/preferences";
 import {mascotSettings} from "../mascot/options";
+import {bridgeKey} from "../soot/opencli/config";
 import {summarySettings} from "../soot/options";
 import { enhancements } from "./enhancements";
 import { network } from "./network";
@@ -370,7 +371,7 @@ window.addEventListener("hashchange", () => { dismiss(); void draw(); });
 function refreshPrivacy() { if (location.hash==="#privacy") void draw(); }
 chrome.storage.local.onChanged.addListener(changes=>{
   if(location.hash==="#summary"){
-    if(Object.keys(changes).some(k=>k==="air.summary.v1"||k.startsWith("lorelab")))void draw();
+    if(Object.keys(changes).some(k=>k==="air.summary.v1"||k===bridgeKey||k.startsWith("lorelab")))void draw();
   } else if (location.hash==="#enhancements") {
     if (Object.keys(changes).some(k=>k.startsWith("air.web."))) void draw();
   } else if (location.hash!=="#privacy" || changes[rtcKey] || changes[zoneKey]) void draw();

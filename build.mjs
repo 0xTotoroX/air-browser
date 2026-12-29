@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { buildOpenCLI } from "./opencli-package.mjs";
 import { browserManifest, browserScripts, browserStatic, featureIDs, icons, retiredFiles, zoneNames, zoneFile } from "./browser-package.mjs";
 
 const root = import.meta.dirname;
@@ -53,4 +54,7 @@ for (const zone of zoneNames) {
 }
 for (const script of retiredFiles) fs.rmSync(path.join(output, script), { force: true });
 fs.writeFileSync(path.join(output, "manifest.json"), JSON.stringify(browserManifest, null, 2) + "\n");
+
+// 专用组件放在默认扩展目录以外，只有显式安装才引入。
+buildOpenCLI(root);
 console.log(output);

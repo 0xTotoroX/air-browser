@@ -92,7 +92,7 @@ output { font-size:.95rem; width:56px; text-align:right; font-variant-numeric:ta
 .network .status,.network .compact { overflow-wrap:anywhere; max-width:56%; }
 .network .network-help,.network .network-warning { margin:6px 0 0; font-size:15px; color:var(--muted); }
 .network .network-warning { color:var(--danger); }
-.network .zone-input { font:inherit; font-size:15px; color:inherit; background:var(--key); min-height:36px;
+.network .zone-input,.opencli-profile .zone-input { font:inherit; font-size:15px; color:inherit; background:var(--key); min-height:36px;
   border:1px solid var(--line); border-radius:8px; padding:6px 10px; min-width:0; width:262px; cursor:text; }
 .network .line .zone-input { max-width:64%; }
 .zone-form { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 0; }
@@ -119,4 +119,13 @@ output { font-size:.95rem; width:56px; text-align:right; font-variant-numeric:ta
 .summary-settings .status {font-size:15px;line-height:1.7;margin:8px 0 18px}
 .summary-settings .line {flex-wrap:wrap;gap:12px}
 .summary-settings .caption {overflow-wrap:anywhere}
+.opencli-profile {font-size:14px;margin-bottom:16px;color:var(--muted)}
+.opencli-profile summary {cursor:pointer;}
+.summary-settings .opencli-state {color:var(--muted);font-size:14px;overflow-wrap:anywhere;min-width:0}
+.summary-settings .line:has(.opencli-state) .switch {flex-shrink:0}
+@media (max-width:600px) {
+  .summary-settings .line:has(.opencli-state) .caption {flex-basis:65%}
+  .summary-settings .opencli-state {order:3;flex:1 0 50%}
+  .summary-settings .opencli-state + button {order:4}
+}
 .summary-settings .line button {font-size:15px;color:var(--accent)}

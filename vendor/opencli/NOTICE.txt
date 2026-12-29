@@ -1,0 +1,17 @@
+OpenCLI Browser Bridge 1.0.29, jackwener and OpenCLI contributors
+https://github.com/jackwener/OpenCLI/tree/v2.2.0/extension
+Source commit b5f7624f6fe6b77e13ea64216cb700a00c59b48d
+Apache License 2.0. See LICENSE in this directory.
+
+Air adapts extension/dist/background.js for an optional LoreLab component.
+Original SHA-256 84f6c14c8a442c8154432daa831abecf974622f25aede572d80c7dd8ef5b08c6
+Air adds a disposable scope, command checks and explicit start/stop, preserves
+the protocol version and isolates its alarm and placeholder page. It removes
+global logging and the standalone popup listener. The idle page is unchanged.
+Air omits the cookie, file transfer, general native controls, interaction and
+raw debugging commands from the dispatcher, removes the logging hook and
+request headers/bodies, and retains command status without persisted payloads.
+The original 15 s maximum backoff is shortened to allow Soota to reconnect.
+Background windows request no focus. Only a verified unused placeholder in
+its own single-tab window is closed on completion.
+No OpenCLI logos, standalone popup, CLI or website adapters are included.
