@@ -31,7 +31,17 @@ const server=http.createServer((req,res)=>{
   const name=req.url.slice(1);
   if (!Object.hasOwn(pages,name)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});
-  res.end("<title>"+name+"</title><main><article>海岸漫行</article>"+pages[name]+"</main>");
+  // Let the fixture report its own visibility at load and on subsequent changes.
+  // A second scripting injection into a background tab can wait until browser exit.
+  const status = name==="plain" ? `<script>
+    function reportVisibility() {
+      document.title = JSON.stringify([document.hidden, document.hasFocus(),
+        performance.getEntriesByType("visibility-state").at(-1)?.name]);
+    }
+    for (const event of ["load","focus","blur","visibilitychange"])
+      addEventListener(event, reportVisibility, true);
+  </script>` : "";
+  res.end("<title>"+name+"</title><main><article>海岸漫行</article>"+pages[name]+"</main>"+status);
 });
 
 // 此函数只在临时扩展的设置页运行，所有依赖均由参数传入。
@@ -61,13 +71,21 @@ async function verify(origin,names,restoreOnly) {
       }
       return result;
     };
-    await pause(1500);
-    const initial=await get();
-    if (Object.values(initial).some(t=>t.status!=="complete" || t.discarded) || !initial.reading.active)
-      throw Error("测试页面未就绪");
-    const [view]=await chrome.scripting.executeScript({target:{tabId:tabs.plain},
-      func:()=>[document.hidden,document.hasFocus(),performance.getEntriesByType("visibility-state").at(-1)?.name]});
-    if (!view.result[0] || view.result[1] || view.result[2]!=="hidden") throw Error("无法确认后台可见状态");
+    const deadline=Date.now()+10000;
+    let initial;
+    while (!initial) {
+      const all=await chrome.tabs.query({windowId});
+      const ready=names.every(name=>all.some(tab=>tab.id===tabs[name] && tab.url===origin+"/"+name &&
+        tab.status==="complete" && !tab.pendingUrl && !tab.discarded));
+      if (ready && all.some(tab=>tab.id===tabs.plain && tab.title?.startsWith("["))) {
+        initial=await get();
+        break;
+      }
+      if (Date.now()>=deadline) throw Error("测试页面未就绪");
+      await pause(100);
+    }
+    if (!initial.reading.active || initial.plain.active ||
+        initial.plain.title!==JSON.stringify([true,false,"hidden"])) throw Error("无法确认后台可见状态");
     await chrome.storage.local.set({"air.tabs.v1":{enabled:true,idle:!restoreOnly}});
     if (!await chrome.runtime.sendMessage({type:"air.tabs.sync"})) throw Error("未启用检查");
     // 手动任务不会被 Air 休眠。另行模拟浏览器自己的内存节省，核对标签编号变化。
