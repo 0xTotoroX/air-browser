@@ -1,5 +1,5 @@
 // [INPUT] 合成账号、推文、个人规则与导出格式
-// [OUTPUT] 内容与单条 AI 套话过滤、白名单、组合特征、隐私和导入边界
+// [OUTPUT] 内容过滤、回复上下文、跨账号模板、白名单、处理方式、隐私和导入边界
 // [ROLE] 不访问浏览器个人设置、网络或真实推文
 import { test, expect } from "bun:test";
 import {
@@ -13,6 +13,7 @@ import {
   cleanStatusLink,
   importRules,
 } from "./src/browser/xtools/rules";
+import { ReplyTemplates } from "./src/browser/xtools/reply-content";
 import { parseSite } from "./src/browser/enhancements/config";
 const t = { handle: "Orchid", name: "十二月", text: "普通新闻", quote: "" };
 test("旧 X 设置升级不启用过滤，路由范围和历史独立", () => {
@@ -176,4 +177,209 @@ test("加强识别仍遵守处理方式、折叠开关和账号保护", () => {
   expect(check(t, { reply: true, suspect: true })).toBe("疑似 AI 回复");
   expect(check(t, { reply: false, suspect: true })).toBeUndefined();
   expect(check(t, { reply: true, suspect: true, followed: true })).toBeUndefined();
+});
+
+const strong = parseRules({ ai: true, strictAI: true, foldAI: true });
+const contextCheck = compileRules(strong);
+const replyTo = (text: string, parentText?: string) =>
+  contextCheck({ ...t, text }, { reply: true, parentText });
+
+test("空洞附和与泛泛而谈：保留提问、经验、异议和普通礼貌回复", () => {
+  for (const text of [
+    "这个角度很有意思，确实值得我们每个人好好思考。",
+    "完全同意，真是说出了我的心声，值得深思。",
+    "这个观点真的非常有启发性，感谢分享，让人受益匪浅！",
+    "Great perspective, definitely something we should all think about.",
+    "This really resonates with me. Thanks for sharing your insights!",
+  ])
+    expect(replyTo(text), text).toBe("空洞附和");
+  for (const text of [
+    "说到底，真正拉开差距的不是工具，而是使用工具的人。",
+    "看完只有一个感受，未来已来，只是分布得不均匀。",
+  ])
+    expect(replyTo(text), text).toBe("疑似 AI 套话");
+  for (const text of [
+    "感谢分享！",
+    "非常赞同。",
+    "哈哈，有道理",
+    "这个角度很有意思。",
+    "这个角度很有意思，能发一下原始数据吗？",
+    "这个角度很有意思，确实值得思考。我实测后发现温度低了 5 度。",
+    "这个角度很有意思，确实值得思考，但你漏了维护成本。",
+    "说到底，真正拉开差距的不是工具，而是使用工具的人。我用了两周才弄懂。",
+    "完全同意，真是说出了我的心声。具体来说，周五的报价已经低于预期。",
+    "请别再刷“未来已来，只是分布得不均匀”了。",
+    "Great perspective, but what happens if someone logs out?",
+    "Great point! I'm getting 12 ms on my phone, not the 20 ms you measured.",
+  ])
+    expect(replyTo(text), text).toBeUndefined();
+  expect(contextCheck({ ...t, text: "这个角度很有意思，确实值得我们每个人好好思考。" })).toBeUndefined();
+});
+
+test("对照原帖的观点和事实，识别同义改写而不拦更正、实测、反例及追问", () => {
+  const parent = "这次更新把启动耗时从 3 秒降到了 1 秒，还新增了离线搜索。";
+  const paraphrase = "也就是说，新版本把启动时间从3秒缩短到1秒，并且加入了离线搜索功能。";
+  expect(replyTo(paraphrase, parent)).toBe("复述原文");
+  expect(replyTo("换句话说，这次更新把启动耗时从3秒降到了1秒，还新增了离线搜索。", parent)).toBe("复述原文");
+  expect(replyTo("新版支持离线搜索，并把启动时间从3秒降到1秒。", parent)).toBe("复述原文");
+  expect(
+    replyTo(
+      "The update cuts startup time from 3s to 1s and adds offline search.",
+      "The new release reduces launch time from 3s to 1s and introduces offline search.",
+    ),
+  ).toBe("复述原文");
+  expect(replyTo("换句话说，上海地铁将在周五延长运营时间。", "周五，上海地铁将延长运营时间。")).toBe(
+    "复述原文",
+  );
+  expect(replyTo(paraphrase)).toBeUndefined();
+  expect(replyTo(paraphrase, "新版本的主要变化是修复视频花屏。")).toBeUndefined();
+  for (const text of [
+    "启动时间从3秒缩短到1秒，还加入了离线搜索功能吗？",
+    "这次更新把启动耗时从1秒降到了3秒，还新增了离线搜索。",
+    "这次更新把启动耗时从3秒降到了2秒，还新增了离线搜索。",
+    "这次更新把启动耗时从3秒降到了1秒，但没新增离线搜索。",
+    "这次更新把启动耗时从3秒降到了1秒，还新增了离线搜索。仅限 Mac。",
+    "这次更新把启动耗时从3秒降到了1秒，还新增了离线搜索。iOS 会崩溃。",
+    "这次更新把启动耗时从3秒降到了1秒，还新增了离线搜索。我这边还是 4 秒。",
+    "具体步骤 https://example.com/help",
+    "离线搜索",
+  ])
+    expect(replyTo(text, parent), text).toBeUndefined();
+  expect(
+    replyTo("甲公司正式收购了乙公司旗下的全部业务。", "乙公司正式收购了甲公司旗下的全部业务。"),
+  ).toBeUndefined();
+  expect(replyTo("这次更新支持离线搜索。", "这次更新不支持离线搜索。")).toBeUndefined();
+});
+
+const variants = [
+  "在这个快速变化的时代，独立开发者更需要找到自己的节奏，才能走得更远。",
+  "在这个快速变化的时代，传统制造行业更需要找到自己的节奏，才能走得更远。",
+  "在这个快速变化的时代，普通读者更需要找到自己的节奏，才能走得更远。",
+];
+test("不同作者套同一句式，回查首条，滚出视口仍可比对，文章与页面切换不串联", () => {
+  const index = new ReplyTemplates();
+  const a = { id: "1", handle: "one", text: variants[0] },
+    b = { id: "2", handle: "two", text: variants[1] };
+  index.add(a);
+  index.add(a);
+  expect(index.matches("1")).toBe(false);
+  index.add({ ...b, handle: "ONE" });
+  expect(index.matches("1")).toBe(false);
+  index.add(b);
+  expect(index.matches("1")).toBe(true);
+  expect(index.matches("2")).toBe(true);
+  index.add({ ...b, text: "这款相机的电池实际上挺耐用，昨天带着它出去走了一天，还有一半。" });
+  expect(index.matches("1")).toBe(false);
+  expect(index.matches("2")).toBe(false);
+  index.add({ ...b, text: variants[2] });
+  expect(index.matches("1")).toBe(true);
+  index.forget("1");
+  expect(index.matches("2")).toBe(false);
+  index.add(a);
+  expect(index.matches("2")).toBe(true);
+  index.clear();
+  expect(index.matches("2")).toBe(false);
+});
+test("仅话题、短句或实测过程相似时保持可见；不同填词使用相同模板时可识别", () => {
+  function pair(a: string, b: string) {
+    const index = new ReplyTemplates();
+    index.add({ id: "1", handle: "a", text: a });
+    index.add({ id: "2", handle: "b", text: b });
+    return index.matches("2");
+  }
+  expect(pair("完全同意", "完全同意")).toBeFalse();
+  expect(
+    pair(
+      "试了一下，小米这款手机我用了3小时，屏幕就黑了。",
+      "试了一下，小米这款手机我用了8小时，屏幕就黑了。",
+    ),
+  ).toBeFalse();
+  expect(
+    pair(
+      "上周看了你写的这篇测评，最想问问屏幕是什么型号？",
+      "上周看了你写的这篇测评，最想问问电池是什么型号？",
+    ),
+  ).toBeFalse();
+  expect(
+    pair(
+      "这次更新我最喜欢的是离线搜索，在地铁没信号时确实方便。",
+      "这次更新我最喜欢的是深色模式，夜里看文档不会刺眼。",
+    ),
+  ).toBeFalse();
+  expect(
+    pair(
+      "The way you explained data analysis makes a complex topic feel effortless. Keep sharing these insights!",
+      "The way you explained product design makes a complex topic feel effortless. Keep sharing these insights!",
+    ),
+  ).toBeTrue();
+  expect(
+    pair(
+      "把这个问题放到更长的时间里看，真正重要的还是判断力和执行力。",
+      "把这件事情放到更长的时间里看，真正重要的还是耐心和行动力。",
+    ),
+  ).toBeTrue();
+});
+test("新判断沿用加强识别、保护与折叠开关，不能用单条线索封号", () => {
+  const t2 = { ...t, text: "这个角度很有意思，确实值得我们每个人好好思考。" };
+  for (const opt of [{ mode: "manual" }, { ai: false }, { strictAI: false }, { allowed: ["orchid"] }]) {
+    expect(compileRules(parseRules({ ...strong, ...opt }))(t2, { reply: true })).toBeUndefined();
+  }
+  expect(contextCheck(t2, { reply: true, followed: true })).toBeUndefined();
+  for (const key of ["复述原文", "空洞附和", "跨账号模板"] as const) {
+    expect(disposition(strong, key)).toBe("fold");
+    expect(disposition({ ...strong, mode: "mark" }, key)).toBe("mark");
+    expect(disposition({ ...strong, foldAI: false }, key)).toBe("mark");
+  }
+});
+
+test("理解同义表述，不能把新增条件、转折、不同数字或提问当成重复", () => {
+  const news = "市图书馆下周一开始免费开放，周末闭馆时间延长到晚上九点。";
+  expect(replyTo("也就是说，市图书馆下周一起免费开放，周末延长到晚上九点闭馆。", news)).toBe("复述原文");
+  const launch = "小米今天发布新手机，售价 2999 元，周五开售。";
+  expect(replyTo("换句话说，小米今天推出了新手机，定价2999元，将于周五开卖。", launch)).toBe("复述原文");
+  for (const text of [
+    "换句话说，小米今天推出了新手机，定价2999元，将于周六开卖。",
+    "换句话说，小米今天推出了新手机，定价2999元，周五开卖，首批只限上海。",
+    "新手机2999元，周五开售。这个价格只限学生。",
+    "说得太好了，核心在于怎么买到，周五几点开卖？",
+    "不赞同。小米上周就发布了这款手机。",
+  ])
+    expect(replyTo(text, launch), text).toBeUndefined();
+  const p = "这次更新支持离线搜索，启动速度也快了。";
+  expect(replyTo("离线搜索这一点真的很重要，值得大家好好思考。", p)).toBe("空洞附和");
+  expect(replyTo("离线搜索这一点真的很重要，值得大家好好思考。", "今天下雨了。")).toBeUndefined();
+  expect(replyTo("这个角度很有意思，值得思考。离线搜索只能搜标题。", p)).toBeUndefined();
+  expect(
+    replyTo("The update introduces offline search, but only on Android.", "The update adds offline search."),
+  ).toBeUndefined();
+  expect(
+    replyTo("The city opens a new park next week.", "Will the city open a new park next week?"),
+  ).toBeUndefined();
+  expect(replyTo("下周能使用离线搜索。", "下周能使用离线搜索吗？")).toBeUndefined();
+  expect(
+    replyTo("甲公司被乙公司正式收购，计划明年退市。", "甲公司正式收购乙公司，计划明年退市。"),
+  ).toBeUndefined();
+  expect(replyTo("会员费从每年30元降到每年20元。", "会员费从每年30元涨到每年20元。")).toBeUndefined();
+  expect(replyTo("虽然免费，但是不支持离线搜索。", "虽然不免费，但是支持离线搜索。")).toBeUndefined();
+  expect(
+    replyTo("全新系统不会提高流量消耗，但会增加缓存。", "全新系统会提高流量消耗，但不会增加缓存。"),
+  ).toBeUndefined();
+});
+test("重复的具体数值、反对意见和已保护的作者不能证明是跨账号模板", () => {
+  const index = new ReplyTemplates();
+  const post = (id: string, text: string) => index.add({ id, handle: "user" + id, text });
+  post("1", "这款相机带出去旅行的时候白天用起来效果确实很不错，值得推荐。");
+  post("2", "这款相机带出去旅行的时候白天用起来效果其实不怎么样，不值得推荐。");
+  expect(index.matches("1")).toBeFalse();
+  post("3", variants[0]);
+  post("4", variants[1]);
+  expect(index.matches("3")).toBeTrue();
+  index.prune((name) => name === "user4");
+  expect(index.matches("3")).toBeFalse();
+  for (let j = 5; j < 169; j++)
+    post(
+      String(j),
+      "关于" + String.fromCodePoint(0x4f1a + j) + "的故事十分有趣，喜欢在晚上读点什么的人都可以看一看。",
+    );
+  expect(index.matches("3")).toBeFalse();
 });

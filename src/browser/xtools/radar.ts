@@ -1,5 +1,5 @@
 // [INPUT] 公开回复的时间、正文、可核实的延迟与回复对象
-// [OUTPUT] 账号行为评分与置信度，独立的单条回复套话依据
+// [OUTPUT] 账号行为评分与置信度，以及回复内容匹配用的句式、词组和文本清洗
 // [ROLE] 适配 FeedSieve v0.24.0 的纯计算模块，不联网，来源与 MIT 许可见 THIRD_PARTY_NOTICES.md
 // Copyright (c) 2026 FeedSieve contributors
 
@@ -151,7 +151,7 @@ function medianOf(values: readonly number[]): number | null {
   return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-function cleanBodyText(raw: string): string {
+export function cleanBodyText(raw: string): string {
   return normalizeText(raw).replace(LEADING_MENTIONS_RE, "").replace(URL_RE, "").replace(/\s+/g, " ").trim();
 }
 
@@ -171,10 +171,8 @@ function fastReply(length: number, delay: number, limit: number) {
   return delay >= 0 && ((delay <= limit && length >= 35) || (delay <= 15_000 && length >= 18));
 }
 
-export function templateEvidence(raw: string, delay?: number): string | undefined {
-  const body = cleanBodyText(raw.slice(0, 900))
-    .replace(/[‘’]/g, "'")
-    .replace(/\bisn't\b/gi, "is not");
+export function disclosureEvidence(text: string) {
+  const body = text.replace(/[‘’]/g, "'").replace(/\bisn't\b/gi, "is not");
   if (
     !body ||
     /^["“「『>]/.test(body) ||
@@ -183,6 +181,10 @@ export function templateEvidence(raw: string, delay?: number): string | undefine
     return;
   if (MODEL_REPLY.test(body)) return "开头自述为模型，并说明能力限制";
   if (DRAFT_REPLY.test(body)) return "保留了生成回复草稿的提示语";
+}
+
+export function templateEvidence(text: string, delay?: number) {
+  const body = text.replace(/[‘’]/g, "'").replace(/\bisn't\b/gi, "is not");
   if (body.length < 24 || body.length > 520 || isShortCasualReply(body)) return;
   // 具体的个人经历、测量结果和操作步骤容易与礼貌开头共现。
   if (

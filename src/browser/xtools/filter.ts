@@ -1,4 +1,4 @@
-// [INPUT] 本地规则、顶层推文、单条回复证据、保护名单与账号分析
+// [INPUT] 本地规则、上文及回复、跨作者模板、保护名单与账号分析
 // [OUTPUT] 分别控制分析入口和三种过滤方式，先于回看处理可见性
 // [ROLE] 在记录浏览历史前决定推文是否可见，退出页面时清除全部临时标记
 import type { Tweet } from "./model";
@@ -6,12 +6,12 @@ import { cleanStatusLink, compileRules, disposition, scope, type Reason, type Ru
 
 import { recentTexts } from "./language";
 import { review } from "./review";
-import { isReply, profileOf, type ContextPost } from "./profile";
-import { templateEvidence } from "./radar";
+import { isReply, profileOf, threadContext, type ContextPost } from "./profile";
+import { replyFinding, prepareParent, ReplyTemplates, type ReplyFinding } from "./reply-content";
 type Fold = {
   id: string;
   reason: Reason;
-  basis?: string;
+  basis?: ReplyFinding;
   bar: HTMLElement;
   label: HTMLButtonElement;
   toggle: HTMLButtonElement;
@@ -51,6 +51,31 @@ export function folds(
   const opened = new Set<string>();
   const counted = new Set<string>();
   let seen = recentTexts();
+  const templates = new ReplyTemplates();
+  let context = threadContext();
+  const strict = rules?.ai && rules.strictAI && rules.mode !== "manual";
+  const single = new WeakMap<Tweet, { parent?: string; delay?: number; result?: ReplyFinding }>();
+
+  function checkReply(
+    { t, parentText, replyDelayMs }: ContextPost,
+    parents: Map<string, ReturnType<typeof prepareParent>>,
+  ) {
+    if (templates.matches(t.id))
+      return { reason: "跨账号模板", basis: "和本页另一位作者的回复使用了高度相似的文案" } as const;
+    const prior = single.get(t);
+    if (prior && prior.parent === parentText && prior.delay === replyDelayMs) return prior.result;
+    let parent;
+    if (parentText) {
+      parent = parents.get(parentText);
+      if (!parent) {
+        parent = prepareParent(parentText);
+        parents.set(parentText, parent);
+      }
+    }
+    const result = replyFinding(t.text, parent, replyDelayMs);
+    single.set(t, { parent: parentText, delay: replyDelayMs, result });
+    return result;
+  }
   const bars = new Map<HTMLElement, Fold>();
 
   function remove(post: HTMLElement) {
@@ -63,6 +88,8 @@ export function folds(
     opened.clear();
     counted.clear();
     seen = recentTexts();
+    templates.clear();
+    context = threadContext();
     all = false;
   }
   function repaint(post: HTMLElement, f: Fold) {
@@ -151,10 +178,28 @@ export function folds(
       if (section) {
         const focalId =
           section === "replies" ? location.pathname.split("/").filter(Boolean).at(-1) : undefined;
+        const candidates = new Set<ContextPost>();
+        const parents = new Map<string, ReturnType<typeof prepareParent>>();
+        if (strict && rules?.[section]) {
+          context(rows, focalId);
+          templates.prune(info.protect);
+        }
+        // 先收集整批，再处理显示。第二个作者出现时，第一条相同模板也能得到提示。
+        for (const row of rows) {
+          const { t } = row;
+          row.reply = !!rules?.[section] && focalId !== t.id && isReply(row, section === "replies");
+          if (!strict || !rules?.[section]) continue;
+          if (!row.reply || info.protect(t.handle.toLowerCase()) || t.quote || t.image || t.video) {
+            templates.forget(t.id);
+            continue;
+          }
+          candidates.add(row);
+          templates.add(t);
+        }
         for (const row of rows) {
           const { post, t } = row;
           const focal = focalId === t.id;
-          const reply = !!rules?.[section] && !focal && isReply(row, section === "replies");
+          const reply = row.reply;
           if (!rules || !rules[section] || !match || focal || (section === "replies" && !reply)) {
             if (inspect) {
               controls.add(post);
@@ -165,14 +210,17 @@ export function folds(
           const user = t.handle.toLowerCase(),
             facts = info.account(user);
           const score = rules.ai ? info.details(user) : undefined;
+          const finding =
+            candidates.has(row) && score?.verdict !== "suspect_ai" ? checkReply(row, parents) : undefined;
           const reason = match(t, {
             facts,
             reply,
-            replyDelayMs: row.replyDelayMs,
+            finding: finding ?? null,
             suspect: score?.verdict === "suspect_ai",
-            duplicate: rules.repeats && rules.mode !== "manual" && seen(t.id, t.text, reply),
+            duplicate:
+              rules.repeats && rules.mode !== "manual" && !info.protect(user) && seen(t.id, t.text, !!reply),
           });
-          const basis = reason === "疑似 AI 套话" ? templateEvidence(t.text, row.replyDelayMs) : undefined;
+          const basis = reason === finding?.reason ? finding : undefined;
           const fold = reason && disposition(rules, reason, score?.strong) === "fold";
           if ((inspect || reason) && (!fold || opened.has(t.id) || all)) {
             controls.add(post);

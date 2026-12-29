@@ -1,10 +1,11 @@
 // [INPUT] 本页公开帖、用户关系、单条回复依据、主动采样操作与临时回复页返回的统计
-// [OUTPUT] 按作者合并的资料、会话评分、主页与回复旁的账号分析入口
+// [OUTPUT] 按作者合并的资料、关注保护、回复归属、会话评分与分析入口
 // [ROLE] 控制取样生命周期；未开启过滤时只按需分析，不自动读写会话判断
 import { type Facts, matchAccount } from "./account";
 import { Evidence, type Insight } from "./insights";
 import {
   readProfile,
+  confirmedFollows,
   replySample,
   tweetFacts,
   userCards,
@@ -14,6 +15,7 @@ import {
   postClock,
   type ContextPost,
 } from "./profile";
+import type { ReplyFinding } from "./reply-content";
 import { handles } from "./protection";
 import { reportPanel, trigger, type ReportProgress } from "./report";
 import { scope, type Rules } from "./rules";
@@ -24,7 +26,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     rated = new Map<string, { summary: Insight; at: number }>();
   const triggers = new Map<
     HTMLElement,
-    ReturnType<typeof trigger> & { handle: string; id: string; flag: string; basis?: string }
+    ReturnType<typeof trigger> & { handle: string; id: string; flag: string; basis?: ReplyFinding }
   >();
   const allowed = new Set(rules?.allowed),
     blocked = new Set(rules?.blocked);
@@ -38,8 +40,8 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     profileButton: ReturnType<typeof trigger> | undefined;
   let serial = 0,
     profileUser = "",
-    explanation = "",
-    template = "";
+    explanation = "";
+  let template: ReplyFinding | undefined;
   const causes: Record<string, string> = {
     关键词: "匹配个人关键词",
     正则表达式: "正文匹配高级规则",
@@ -143,10 +145,10 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     port.postMessage({ user });
   }
   const panel = reportPanel(signal, lookup, edit, queue, stop, (user) => request(user, true));
-  function open(user: string, source?: HTMLElement, flag = "", collect = true, basis?: string) {
+  function open(user: string, source?: HTMLElement, flag = "", collect = true, basis?: ReplyFinding) {
     stop();
     explanation = causes[flag] ?? "";
-    template = basis ?? "";
+    template = basis;
     requested = user;
     const known = details(user, true);
     if (collect && (!known || known.verdict === "few"))
@@ -246,7 +248,10 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
       profileButton = undefined;
       profileUser = "";
     }
-    if (rules && (user || (section && rules[section]))) for (const f of userCards()) merge(f);
+    if (rules && (user || (section && rules[section]))) {
+      for (const f of userCards()) merge(f);
+      if (rules.protect) for (const handle of confirmedFollows()) merge({ handle, followed: true });
+    }
     const rootId = section === "replies" ? location.pathname.split("/").filter(Boolean).at(-1) : undefined;
     const root = rootId ? rows.find((row) => row.t.id === rootId)?.t : undefined;
     const publish = new Map<string, Insight>();
@@ -269,6 +274,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
         const sample = replySample(row, previous, root);
         if (sample) {
           row.reply = true;
+          row.parentId = sample.parent;
           row.replyDelayMs = sample.replyDelayMs;
           evidence.observe(handle, sample);
           authors.add(handle);
@@ -306,7 +312,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     }
     panel.refresh();
   }
-  function decorate(row: ContextPost, flag: string, basis?: string) {
+  function decorate(row: ContextPost, flag: string, basis?: ReplyFinding) {
     const { post, t } = row;
     let existing = triggers.get(post);
     const handle = t.handle.toLowerCase();

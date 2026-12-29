@@ -1,4 +1,4 @@
-// [INPUT] X 新旧布局、可见区域、回看与本地过滤选项、手动账号分析
+// [INPUT] X 新旧布局、详情正文、关注按钮状态、回看与过滤选项、手动账号分析
 // [OUTPUT] 与 X 原生导航对齐的回看入口和账号分析，先过滤再记录可见推文
 // [ROLE] 监听可见文档，切换路由、停用或重载后撤销观察与入口
 import { key, parseSite } from "../enhancements/config";
@@ -63,9 +63,10 @@ export function extract(post: HTMLElement, staged?: Element): Tweet | null {
     '[data-testid="Tweet-User-Avatar"] img,.x-avatar img,img[alt="@' + match[1] + '" i]',
   )?.getAttribute("src");
   const focused =
-    time.matches("a[data-base-ui-tooltip-trigger]") &&
-    time.getAttribute("href")?.toLowerCase() === location.pathname.toLowerCase();
-  const text = content(own(body) ?? (focused ? own("div[lang]") : null), true);
+    address.toLowerCase().replace(/\/$/, "") === location.pathname.toLowerCase().replace(/\/$/, "");
+  // 新版详情主帖的正文可能只有排版标记，页面也可能同时存在翻译按钮和作者简介。
+  const detail = focused ? (own('div[dir="auto"].text-lead.whitespace-pre-wrap') ?? own("div[lang]")) : null;
+  const text = content(own(body) ?? detail, true);
   const quoted = quote
     ? {
         name: name(quote.querySelector(author) ?? quote.querySelector('[dir="auto"]:not([lang])')),
@@ -325,10 +326,12 @@ function watch(
   const observer = new MutationObserver((changes) => {
     for (const change of changes) {
       const element = change.target instanceof Element ? change.target : change.target.parentElement;
+      if (change.attributeName === "aria-label" && !element?.matches("button,[role=button]")) continue;
       const item = element?.closest<HTMLElement>(posts);
       if (item) cache.delete(item);
       // A rerender can replace a whole card in one change, or hide a list via its parent.
-      if (!item && change.type === "attributes") cache = new WeakMap();
+      if (!item && change.type === "attributes" && change.attributeName !== "aria-label")
+        cache = new WeakMap();
     }
     dirty = true;
     queue();
@@ -343,6 +346,7 @@ function watch(
       "href",
       "hidden",
       "aria-hidden",
+      "aria-label",
       "data-fs-hidden-tweet",
       "data-fs-custom-fold",
       "data-following",

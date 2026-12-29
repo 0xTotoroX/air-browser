@@ -45,7 +45,7 @@
             <div id="checks"></div>
             <h2>账号分析</h2>
             <div id="analysis"></div>
-            <p id="strictHint" hidden>单条回复命中套话，不给账号加分。</p>
+            <p id="strictHint" hidden>识别空洞附和、复述原文和跨账号模板。只提示这条回复，不给账号加分。</p>
             <p>本机分析公开回复，样本不足不评分。评分摘要最多保留 6 小时。</p>
           </section>
           <section>
@@ -73,6 +73,13 @@
                 placeholder="粘贴正文，仅在此页试算"
               ></textarea>
               <label class="test"><input type="checkbox" id="reply" />这是一条回复</label>
+              <textarea
+                id="parentText"
+                aria-label="试算原帖"
+                rows="2"
+                placeholder="原帖正文（可选，用于对照复述）"
+                hidden
+              ></textarea>
               <details id="testProfile">
                 <summary>补充公开资料</summary>
                 <div class="fields">

@@ -1,5 +1,5 @@
 // [INPUT] X 公开资料页、用户名片、单条顶层推文和回复上下文
-// [OUTPUT] 目标作者的资料、关注信号、回复范围和可归属的回复样本
+// [OUTPUT] 目标作者的资料、已确认的关注信号、回复范围、可核对的上文和样本
 // [ROLE] 只读取当前文档。排除引用、转帖和推荐卡，缺失数据保留未知
 import type { Facts } from "./account";
 import type { Tweet } from "./model";
@@ -69,6 +69,21 @@ export function joinedAt(value?: string | null) {
 function outsideQuote(el: Element, root: Element) {
   const frame = el.closest(quoteFrame);
   return !frame || !root.contains(frame);
+}
+// X 会原位替换按钮名称。只认完整的已关注动作和用户名，不从点击、粉丝徽章或正文猜关系。
+export function confirmedFollows() {
+  const authors = new Set<string>();
+  for (const b of document.querySelectorAll('button[aria-label*="@"],[role="button"][aria-label*="@"]')) {
+    if (b.closest('aside,[hidden],[aria-hidden="true"],[role=dialog],' + quoteFrame)) continue;
+    const name = b
+      .getAttribute("aria-label")
+      ?.trim()
+      .match(
+        /^(?:取消关注|正在关注|已关注|取消關注|正在關注|已關注|Unfollow|Following)\s*@([a-z0-9_]{1,15})$/i,
+      )?.[1];
+    if (name) authors.add(name.toLowerCase());
+  }
+  return authors;
 }
 export function isFollowing(root: Element, handle: string) {
   if (root.getAttribute("data-following") === "true") return true;
@@ -190,7 +205,7 @@ export function readProfile(path: string) {
       )
     ) {
       const facts = publicFacts(root, user, true);
-      const follow = root.parentElement?.querySelector('button[aria-label*="@' + user + '" i]');
+      const follow = root.parentElement?.querySelector('button[aria-label$="@' + user + '" i]');
       if (
         follow &&
         /正在关注|已关注|取消关注|Following|Unfollow/i.test(
@@ -226,7 +241,14 @@ export function userCards() {
   return cards;
 }
 
-export type ContextPost = { post: HTMLElement; t: Tweet; reply?: boolean; replyDelayMs?: number };
+export type ContextPost = {
+  post: HTMLElement;
+  t: Tweet;
+  reply?: boolean;
+  replyDelayMs?: number;
+  parentId?: string;
+  parentText?: string;
+};
 const replyMarker = '[data-testid="replyingTo"],[id$="-replyingTo"],[data-slot="replying-to"]';
 function replyLabel(post: HTMLElement) {
   return [...post.querySelectorAll(replyMarker)].find((el) => outsideQuote(el, post));
@@ -242,6 +264,46 @@ export function isReply({ post, t, reply }: ContextPost, detail: boolean) {
   // 旧版详情页的直接回复没有单独的标记。首页和搜索则只认明确的回复关系。
   return detail || !!reply;
 }
+// 原帖离开可视区后 X 可能移除节点。只沿用当前地址下已核对的正文。
+export function threadContext() {
+  let root: Tweet | undefined;
+  return (rows: ContextPost[], rootId?: string) => {
+    const byId = new Map(rows.map(({ t }) => [t.id, t]));
+    root = rootId ? (byId.get(rootId) ?? (root?.id === rootId ? root : undefined)) : undefined;
+    if (root) byId.set(root.id, root);
+    for (const row of rows) {
+      const { t, post } = row;
+      if (t.id === rootId) continue;
+      const direct = post.closest<HTMLElement>("li[data-key]")?.dataset.key === "conversationthread-" + t.id;
+      const explicit = post.dataset.parentId;
+      const target = replyTarget(post);
+      const parentId =
+        explicit ||
+        (direct ? rootId : row.parentId) ||
+        (root && (target === root.handle.toLowerCase() || post.dataset.isReply === "true")
+          ? rootId
+          : undefined);
+      const parent = parentId && byId.get(parentId);
+      if (
+        !parent ||
+        parent.id === t.id ||
+        (target && parent.handle.toLowerCase() !== target) ||
+        t.handle.toLowerCase() === parent.handle.toLowerCase()
+      )
+        continue;
+      row.parentText = parent.text;
+    }
+  };
+}
+
+function replyTarget(post: HTMLElement) {
+  const label = replyLabel(post);
+  return (
+    handleOf(post.dataset.replyTo) ||
+    handleOf(label?.querySelector("a")?.getAttribute("href")?.slice(1)) ||
+    handleOf(label?.textContent?.match(/@(\w{1,15})\b/)?.[1])
+  );
+}
 export function replySample(
   { post, t }: ContextPost,
   previous?: ContextPost,
@@ -250,11 +312,7 @@ export function replySample(
   if (!t.text.trim() || /reposted|retweeted|转帖了|转发了|已转帖|已转发/i.test(t.context)) return;
   const createdAt = postTime(t.id, t.postedAt);
   if (!createdAt) return;
-  const label = replyLabel(post);
-  let target =
-    handleOf(post.dataset.replyTo) ||
-    handleOf(label?.querySelector("a")?.getAttribute("href")?.slice(1)) ||
-    handleOf(label?.textContent?.match(/@(\w{1,15})\b/)?.[1]);
+  let target = replyTarget(post);
   if (!target && root && post.matches('[data-is-reply="true"]')) target = root.handle.toLowerCase();
   let parent = /^\d{1,22}$/.test(post.dataset.parentId || "") ? post.dataset.parentId : undefined;
   const cell = post.closest(

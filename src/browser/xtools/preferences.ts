@@ -1,4 +1,4 @@
-// [INPUT] 本地规则、关注名单、组合条件、演示资料和未保存草稿
+// [INPUT] 本地规则、关注名单、组合条件、试算原帖与回复和未保存草稿
 // [OUTPUT] 试算内容及账号规则，联动 AI 识别与折叠选项，合并导入并在锁内核对草稿
 // [ROLE] 只编辑个人配置，不自动切换过滤或读取其他扩展
 import { key, parseSite } from "../enhancements/config";
@@ -284,6 +284,11 @@ get("export").onclick = () => {
     showError(e);
   }
 };
+const testReply = get<HTMLInputElement>("reply");
+testReply.onchange = () => {
+  get("parentText").hidden = !testReply.checked;
+  get("result").textContent = "";
+};
 get("try").onclick = () => {
   get("result").textContent = "";
   try {
@@ -293,7 +298,8 @@ get("try").onclick = () => {
     const result = compileRules(rules)(
       { handle, text: get<HTMLTextAreaElement>("body").value, name: facts.name ?? "", quote: "" },
       {
-        reply: get<HTMLInputElement>("reply").checked,
+        reply: testReply.checked,
+        parentText: testReply.checked ? get<HTMLTextAreaElement>("parentText").value : undefined,
         facts,
         followed: followDraft().includes(handle.toLowerCase()),
       },

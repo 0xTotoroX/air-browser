@@ -1,5 +1,5 @@
 // [INPUT] 两种 X 页面、合成账号与公开回复、隔离的 Chromium 和实际 Air 浏览器构建
-// [OUTPUT] 验证账号取样、单条套话与账号评分的区别、保护名单、交互、会话与停用清理
+// [OUTPUT] 验证账号取样与评分、上文对照、跨账号模板、新关注保护、交互、会话与停用清理
 // [ROLE] 浏览器不登录，网络只用合成页面，测试不触发原生关注或屏蔽
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -468,6 +468,17 @@ try {
   await settings.locator("#reply").check();
   await settings.locator("#try").click();
   assert.equal(await settings.locator("#result").innerText(), "将折叠 · 疑似 AI 套话");
+  const parentBox = settings.getByLabel("试算原帖", { exact: true });
+  await parentBox.fill("这次更新把启动耗时从3秒降到了1秒，还新增了离线搜索。");
+  await settings.locator("#body").fill("也就是说，新版本把启动时间从3秒缩短到1秒，并且加入了离线搜索功能。");
+  await settings.locator("#try").click();
+  assert.equal(await settings.locator("#result").innerText(), "将折叠 · 复述原文");
+  await settings.locator("#reply").uncheck();
+  assert(!(await parentBox.isVisible()));
+  await settings.locator("#try").click();
+  assert.equal(await settings.locator("#result").innerText(), "会正常显示");
+  await settings.locator("#reply").check();
+  await settings.locator("#body").fill(formula);
   await foldAI.uncheck();
   await settings.locator("#try").click();
   assert.equal(await settings.locator("#result").innerText(), "将标记 · 疑似 AI 套话");
@@ -515,6 +526,122 @@ try {
   await sample.waitFor({ state: "hidden" });
   await page.locator("#conversation").evaluate((n) => n.remove());
   console.log("通过 · 单条回复试算、跟随折叠开关、原帖和推荐保护、同作者正常回复、解释及虚拟列表复用");
+  // 真实详情页也可能只有 text-lead，主帖离开首屏后会被移出 DOM。
+  const sourceText = "这次更新把启动耗时从 3 秒降到了 1 秒，还新增了离线搜索。";
+  const restatement = "也就是说，新版本把启动时间从3秒缩短到1秒，并且加入了离线搜索功能。";
+  const generic = "这个角度很有意思，确实值得我们每个人好好思考。";
+  const swapA = "在这个快速变化的时代，独立开发者更需要找到自己的节奏，才能走得更远。";
+  const swapB = "在这个快速变化的时代，传统制造行业更需要找到自己的节奏，才能走得更远。";
+  const htmlRoot =
+    '<article id="root" data-testid="tweet"><a href="/book">book</a>' +
+    '<div dir="auto" class="text-lead whitespace-pre-wrap"><span>' +
+    sourceText +
+    "</span></div>" +
+    '<a href="/book/status/' +
+    id(1301) +
+    '" data-base-ui-tooltip-trigger>17:30</a></article>';
+  await page.evaluate(
+    ({ root, list }) => {
+      document.querySelector("#u1301").replaceWith(document.createRange().createContextualFragment(root));
+      document.querySelector("#root").insertAdjacentHTML("afterend", list);
+      window.scrollTo(0, 0);
+    },
+    {
+      root: htmlRoot,
+      list:
+        '<ul data-virtualized id="meaning">' +
+        line("echo", 2100, restatement) +
+        line("concrete", 2101, "我这台机器升级之后仍然要 4 秒，离线搜索倒是能用了。") +
+        line("praise", 2102, generic) +
+        line("follower", 2103, "完全同意，真是说出了我的心声，值得深思。") +
+        line("alpha", 2104, swapA) +
+        line("safe", 2105, swapB) +
+        line("unrelated", 2106, "新版支持离线搜索，并把启动时间从3秒降到1秒。", 'data-parent-id="1234"') +
+        line("me", 2107, generic) +
+        line("comment", 2108, "原文说的是节省两秒吗？") +
+        line("recommend", 2109, generic, "", "tweet-") +
+        "</ul>",
+    },
+  );
+  const expectHidden = async (n, hidden = true) =>
+    page.locator("#u" + n).waitFor({ state: hidden ? "hidden" : "visible" });
+  await until(() => find("button", "查看原因 · 复述原文"), "同义改写与详情正文");
+  for (const n of [2100, 2102, 2103]) await expectHidden(n);
+  for (const n of [2101, 2104, 2105, 2106, 2107, 2108, 2109]) await expectHidden(n, false);
+  await click("查看原因 · 复述原文");
+  await panel.waitFor();
+  await until(() => find("StaticText", /关键信息相同/), "复述依据");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  await page
+    .locator("#meaning")
+    .evaluate((el, item) => el.insertAdjacentHTML("beforeend", item), line("beta", 2110, swapB));
+  await until(() => find("button", "查看原因 · 跨账号模板"), "跨账号模板命中");
+  await expectHidden(2104);
+  await expectHidden(2110);
+  await page.locator("#root").evaluate((e) => e.remove());
+  await page.locator("#u2100-text").evaluate((e) => (e.textContent = e.textContent + "。"));
+  await expectHidden(2100);
+  // 新关注只改变按钮的无障碍名称，不能靠点击意图、引用内按钮或「关注你」认定。
+  await page
+    .locator("main")
+    .evaluate((e) =>
+      e.insertAdjacentHTML(
+        "afterbegin",
+        '<button id="follow-action" aria-label="关注 @follower">关注</button><button aria-label="关注你 @praise">关注你</button><div data-slot="embedded-tweet-frame"><button aria-label="取消关注 @praise"></button></div>',
+      ),
+    );
+  await expectHidden(2103);
+  await page.locator("#follow-action").evaluate((e) => e.setAttribute("aria-label", "取消关注 @follower"));
+  await expectHidden(2103, false);
+  const remembered = () =>
+    opts.evaluate(async () => (await chrome.storage.local.get("air.x.protected.v1"))["air.x.protected.v1"]);
+  await until(async () => (await remembered()).includes("follower"), "只在确认关注后保护");
+  assert(!(await remembered()).includes("praise"));
+  await page.locator("#follow-action").evaluate((e) => e.setAttribute("aria-label", "关注 @follower"));
+  await expectHidden(2103, false);
+  await expectHidden(2102);
+  await page.evaluate(
+    ({ root }) => {
+      document.querySelector("#meaning").insertAdjacentHTML("beforebegin", root);
+      document.querySelector("#follow-action").remove();
+      window.scrollTo(0, 0);
+    },
+    { root: htmlRoot },
+  );
+  await page.locator("#root [data-air-x-check]").waitFor();
+  await shot(page, "reply-filter");
+  await click("查看原因 · 空洞附和");
+  await until(() => find("StaticText", /赞同或评价/), "空洞附和说明");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  assert.equal(loads.length, beforeLoads, "上下文判断不得请求其他页面");
+  const stats = await opts.evaluate(
+    async () => (await chrome.storage.local.get("air.x.filter.counts.v1"))["air.x.filter.counts.v1"],
+  );
+  assert.equal(stats["复述原文"], 1);
+  assert.equal(stats["空洞附和"], 2);
+  assert.equal(stats["跨账号模板"], 2);
+  await page
+    .locator("#u2110-text")
+    .evaluate((n) => (n.textContent = "新发的电池能换吗？我去年那块电池坏了。"));
+  await expectHidden(2104, false);
+  await expectHidden(2110, false);
+  await page.locator("#u2110-text").evaluate((n, s) => (n.textContent = s), swapB);
+  await expectHidden(2104);
+  await expectHidden(2110);
+  await page.locator("#meaning").evaluate((e) => e.remove());
+  await page.evaluate(() => history.pushState({}, "", "/another/status/23"));
+  await page
+    .locator("main")
+    .evaluate(
+      (n, data) => n.insertAdjacentHTML("afterbegin", data),
+      "<ul data-virtualized>" + line("more", 2201, swapA) + line("echo2", 2202, restatement) + "</ul>",
+    );
+  await page.locator("#u2201 [data-air-x-check]").waitFor();
+  await expectHidden(2202, false);
+  await page.evaluate((url) => history.pushState({}, "", url), replies);
+  console.log("通过 · 详情上文、复述、空洞附和、跨作者模板、新关注保护、虚拟滚动和跳转清理");
   await settings.bringToFront();
   await settings.getByText("手动屏蔽", { exact: true }).click();
   await apply();

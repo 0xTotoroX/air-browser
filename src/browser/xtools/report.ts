@@ -5,6 +5,7 @@ import { button, el, text } from "../ui/controls";
 import { palette } from "../ui/theme.mjs";
 import { ratioOf, type Facts } from "./account";
 import { minSamples, minTargets, type Insight } from "./insights";
+import type { ReplyFinding } from "./reply-content";
 import { profileOf } from "./profile";
 
 const common = `
@@ -66,7 +67,7 @@ export type Report = {
   progress?: ReportProgress;
   facts: Facts;
   analysis?: Insight;
-  template?: string;
+  template?: ReplyFinding;
   enabled: boolean;
   blocked: boolean;
   protectedBy: string;
@@ -204,11 +205,12 @@ export function reportPanel(
         " 位作者才评分。";
     }
     if (data.template && few && !progress) {
-      title.textContent = "这条回复疑似 AI 套话";
+      title.textContent =
+        data.template.reason === "疑似 AI 套话" ? "这条回复疑似 AI 套话" : "疑似" + data.template.reason;
       hint.textContent = "仅判断这一条，样本不足以给账号评分。";
     }
     const evidence = [...matches, ...(a?.details ?? [])];
-    if (data.template) evidence.unshift("这条回复" + data.template);
+    if (data.template) evidence.unshift(data.template.basis);
     reasons.replaceChildren(...evidence.map((s) => el("li", { text: s })));
     reasons.hidden = !evidence.length;
     const rows: Array<[string, string | number | undefined]> = [

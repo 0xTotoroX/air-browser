@@ -1,8 +1,8 @@
-// [INPUT] 个人规则、公开资料、已关注关系、内容和账号分析
+// [INPUT] 个人规则、公开资料、已关注关系、回复内容依据和账号分析
 // [OUTPUT] 已验证的设置、内容匹配结果和可解释的折叠理由
 // [ROLE] 不联网，不读取账号私有数据，不执行 X 的屏蔽操作
 import type { Tweet } from "./model";
-import { templateEvidence } from "./radar";
+import { replyFinding, replyReasons, type ReplyFinding } from "./reply-content";
 import { normalized, contentSignal } from "./language";
 import { matchAccount, parseConditions, suggestedRule, type AccountRule, type Facts } from "./account";
 export { normalized } from "./language";
@@ -19,7 +19,7 @@ export const reasons = [
   "疑似批量回复",
   "账号条件",
   "疑似 AI 回复",
-  "疑似 AI 套话",
+  ...replyReasons,
 ] as const;
 export type Reason = (typeof reasons)[number];
 export const switches = {
@@ -181,13 +181,15 @@ export type Context = {
   duplicate?: boolean;
   reply?: boolean;
   replyDelayMs?: number;
+  parentText?: string;
+  finding?: ReplyFinding | null;
   facts?: Facts;
   suspect?: boolean;
 };
 export function disposition(rules: Rules, reason: Reason, strongAI = false) {
   if (reason === "指定账号") return "fold";
   if (rules.mode !== "fold") return "mark";
-  if (reason === "疑似 AI 回复" || reason === "疑似 AI 套话") {
+  if (reason === "疑似 AI 回复" || replyReasons.some((key) => key === reason)) {
     if (!rules.ai || !rules.foldAI) return "mark";
     if (!rules.strictAI && !(reason === "疑似 AI 回复" && strongAI)) return "mark";
   }
@@ -215,7 +217,11 @@ export function compileRules(rules: Rules) {
     if (rules.accounts && ctx.facts && matchAccount(ctx.facts, rules.conditions)) return "账号条件";
     if (rules.ai && ctx.reply) {
       if (ctx.suspect) return "疑似 AI 回复";
-      if (rules.strictAI && templateEvidence(t.text, ctx.replyDelayMs)) return "疑似 AI 套话";
+      if (rules.strictAI) {
+        const clue =
+          ctx.finding === undefined ? replyFinding(t.text, ctx.parentText, ctx.replyDelayMs) : ctx.finding;
+        if (clue) return clue.reason;
+      }
     }
     if (
       rules.repeats &&
