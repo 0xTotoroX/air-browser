@@ -1,5 +1,5 @@
 // [INPUT] 公开回复的时间、正文、可核实的延迟与回复对象
-// [OUTPUT] 本地行为评分、证据和置信度
+// [OUTPUT] 账号行为评分与置信度，独立的单条回复套话依据
 // [ROLE] 适配 FeedSieve v0.24.0 的纯计算模块，不联网，来源与 MIT 许可见 THIRD_PARTY_NOTICES.md
 // Copyright (c) 2026 FeedSieve contributors
 
@@ -153,6 +153,63 @@ function medianOf(values: readonly number[]): number | null {
 
 function cleanBodyText(raw: string): string {
   return normalizeText(raw).replace(LEADING_MENTIONS_RE, "").replace(URL_RE, "").replace(/\s+/g, " ").trim();
+}
+
+// 下面只说明一条回复的文本特征，不生成账号分数，也不把“AI”这个词作为证据。
+const MODEL_REPLY =
+  /^(?:作为(?:一个|一款|一名)?\s*(?:(?:AI|人工智能|大型?)?\s*语言模型|(?:AI|人工智能)(?:\s*(?:助手|模型))?)[,、:\s]*我(?:无法|没有|不能|并不具备|并没有|不具备)|as an? (?:ai(?: (?:language )?model| assistant)?|large language model)[,:\s]+i (?:can(?:not|'t)|don'?t|do not|have no|am unable)\b)/iu;
+const DRAFT_REPLY =
+  /^(?:以下是(?:一条|几条|一则|几种|[1-9一二三四五]条)(?:适合|可供|你可以|为你|可以).{0,28}(?:推文回复|评论文案|回复(?:建议|示例|版本|文案))|here(?:'s| is| are) (?:a |an |some |\d+ )?(?:\w+ ){0,4}(?:repl(?:y|ies)|responses?) (?:you (?:can|could) (?:use|post|send)|to (?:the|this) (?:tweet|post)))\s*[:：]/iu;
+const STOCK_CONTRAST =
+  /(?:不是|不只是|并非|不在于).{2,52}?(?:而是|而在于|更在于)|\b(?:it|this)(?:'s| is) not (?:just )?.{3,72}?[,.!—]\s*it(?:'s| is) /iu;
+// 完整的铺垫、转折和收尾才算一种排版信号，普通的“不是……而是……”不单独命中。
+const STOCK_PIVOT =
+  /^[^。！？!?]{6,100}[。！？!?]\s*真正[^。！？!?]{0,18}(?:不是|不在于)[^。！？!?]{2,40}(?:而是|而在于)[^。！？!?]{2,52}。\s*[^。！？!?]{4,36}[。！!]$/u;
+const STOCK_CLOSE =
+  /(?:期待(?:看到)?(?:更多|未来).{0,20}(?:可能性|精彩|突破|创新|发展)|让我们拭目以待|你(?:们)?(?:对此|又)?怎么看[?？]|what (?:are your thoughts|do you think)\?|excited to see (?:how|where) this (?:evolves|goes|plays out))/iu;
+function fastReply(length: number, delay: number, limit: number) {
+  return delay >= 0 && ((delay <= limit && length >= 35) || (delay <= 15_000 && length >= 18));
+}
+
+export function templateEvidence(raw: string, delay?: number): string | undefined {
+  const body = cleanBodyText(raw.slice(0, 900))
+    .replace(/[‘’]/g, "'")
+    .replace(/\bisn't\b/gi, "is not");
+  if (
+    !body ||
+    /^["“「『>]/.test(body) ||
+    /(?:\x60\x60\x60|提示词|这类回复|这句(?:话)?|system prompt|prompt injection)/i.test(body)
+  )
+    return;
+  if (MODEL_REPLY.test(body)) return "开头自述为模型，并说明能力限制";
+  if (DRAFT_REPLY.test(body)) return "保留了生成回复草稿的提示语";
+  if (body.length < 24 || body.length > 520 || isShortCasualReply(body)) return;
+  // 具体的个人经历、测量结果和操作步骤容易与礼貌开头共现。
+  if (
+    /(?:我(?:自己|昨[天晚]|今天|刚刚?|上周|实测|试过|试了|用的)|亲测|\bi (?:tried|tested|measured|ran|built|used)\b|\d+(?:\.\d+)?\s*(?:ms|gb|mb|毫秒|分钟|小时|元|公里))/iu.test(
+      body,
+    )
+  )
+    return;
+  const opening = AI_OPENER_ZH_RE.test(body) || AI_OPENER_EN_RE.test(body);
+  const summary = AI_CLICHE_ZH_RE.test(body) || AI_CLICHE_EN_RE.test(body);
+  const contrast = STOCK_CONTRAST.test(body);
+  // 避免在没有任何套话信号的长回复上反复检查编号列表。
+  if (!opening && !summary && !contrast) return;
+  const closing = STOCK_CLOSE.test(body);
+  const list = TRIADIC_STRUCTURE_RE.test(body);
+  const pivot = contrast && STOCK_PIVOT.test(body);
+  const fast = delay !== undefined && fastReply(body.length, delay, 45_000);
+  // 总结和转折可能命中同一句，合并算一项。排版、短时间回复单独都不触发。
+  const clues = [
+    opening && "套用赞同开场",
+    summary ? "使用概括套话" : contrast && "套用转折句式",
+    closing && "使用固定结尾",
+    list && "三段式罗列",
+    pivot && "用固定的三句结构铺垫和收尾",
+    fast && "短时间发出长回复",
+  ].filter(Boolean);
+  return clues.length >= 2 ? clues.join("、") : undefined;
 }
 
 function isShortCasualReply(cleanText: string): boolean {
@@ -359,7 +416,7 @@ export function evaluatePassiveAiRadar(
     for (const s of delaySamples) {
       const delay = s.replyDelayMs!;
       const len = s.cleanText.length;
-      if ((delay <= fastReplyMs && len >= 35) || (delay <= 15_000 && len >= 18)) {
+      if (fastReply(len, delay, fastReplyMs)) {
         fastSubstantive += 1;
       }
     }

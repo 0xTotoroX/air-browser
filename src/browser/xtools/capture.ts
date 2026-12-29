@@ -12,9 +12,11 @@ import { posts, quoteFrame, postClock } from "./profile";
 import { followKey } from "./protection";
 const excluded =
   '[data-testid="placementTracking"],[data-promoted="true"],[data-testid="promotedTweet"],[data-fs-hidden-tweet],[data-fs-custom-fold="1"],[aria-hidden="true"]';
-function content(el: Element | null) {
+function content(el: Element | null, excludeQuote = false) {
   if (!el) return "";
   const clone = el.cloneNode(true) as Element;
+  // 引用有时嵌在正文节点中，正文与引用必须分开交给过滤和回看。
+  if (excludeQuote) clone.querySelectorAll(quoteFrame).forEach((node) => node.remove());
   clone
     .querySelectorAll('[class*="immersive-translate-target"],[hidden],script,style')
     .forEach((n) => n.remove());
@@ -63,7 +65,7 @@ export function extract(post: HTMLElement, staged?: Element): Tweet | null {
   const focused =
     time.matches("a[data-base-ui-tooltip-trigger]") &&
     time.getAttribute("href")?.toLowerCase() === location.pathname.toLowerCase();
-  const text = content(own(body) ?? (focused ? own("div[lang]") : null));
+  const text = content(own(body) ?? (focused ? own("div[lang]") : null), true);
   const quoted = quote
     ? {
         name: name(quote.querySelector(author) ?? quote.querySelector('[dir="auto"]:not([lang])')),
@@ -352,6 +354,8 @@ function watch(
       "datetime",
       "data-parent-id",
       "data-reply-to",
+      "data-is-reply",
+      "data-key",
       "data-profile-handle",
       "data-testid",
       "data-promoted",

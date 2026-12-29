@@ -1,5 +1,5 @@
 // [INPUT] 当前作者的公开资料、受保护状态和本地统计
-// [OUTPUT] 在原帖显示可取消的采样进度、本地报告、重试与撤回屏蔽
+// [OUTPUT] 在原帖区分单条回复提示和账号报告，提供可取消的采样、重试与撤回屏蔽
 // [ROLE] 封闭影子树隔离页面样式。仅可信点击能改变名单或访问公开回复
 import { button, el, text } from "../ui/controls";
 import { palette } from "../ui/theme.mjs";
@@ -66,6 +66,7 @@ export type Report = {
   progress?: ReportProgress;
   facts: Facts;
   analysis?: Insight;
+  template?: string;
   enabled: boolean;
   blocked: boolean;
   protectedBy: string;
@@ -202,7 +203,12 @@ export function reportPanel(
         minTargets +
         " 位作者才评分。";
     }
+    if (data.template && few && !progress) {
+      title.textContent = "这条回复疑似 AI 套话";
+      hint.textContent = "仅判断这一条，样本不足以给账号评分。";
+    }
     const evidence = [...matches, ...(a?.details ?? [])];
+    if (data.template) evidence.unshift("这条回复" + data.template);
     reasons.replaceChildren(...evidence.map((s) => el("li", { text: s })));
     reasons.hidden = !evidence.length;
     const rows: Array<[string, string | number | undefined]> = [

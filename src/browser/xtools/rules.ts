@@ -2,6 +2,7 @@
 // [OUTPUT] 已验证的设置、内容匹配结果和可解释的折叠理由
 // [ROLE] 不联网，不读取账号私有数据，不执行 X 的屏蔽操作
 import type { Tweet } from "./model";
+import { templateEvidence } from "./radar";
 import { normalized, contentSignal } from "./language";
 import { matchAccount, parseConditions, suggestedRule, type AccountRule, type Facts } from "./account";
 export { normalized } from "./language";
@@ -18,6 +19,7 @@ export const reasons = [
   "疑似批量回复",
   "账号条件",
   "疑似 AI 回复",
+  "疑似 AI 套话",
 ] as const;
 export type Reason = (typeof reasons)[number];
 export const switches = {
@@ -29,6 +31,7 @@ export const switches = {
   quotes: "关键词也检查引用内容",
   accounts: "检查账号资料",
   ai: "分析公开回复习惯",
+  strictAI: "加强识别 AI 回复",
   foldAI: "自动折叠高度疑似 AI 的回复",
   bait: "识别色情引流",
   scams: "识别虚假赠送",
@@ -55,6 +58,7 @@ export const defaults: Rules = {
   accounts: true,
   conditions: [suggestedRule],
   ai: true,
+  strictAI: false,
   foldAI: false,
   mode: "fold",
   bait: true,
@@ -176,13 +180,17 @@ export type Context = {
   followed?: boolean;
   duplicate?: boolean;
   reply?: boolean;
+  replyDelayMs?: number;
   facts?: Facts;
   suspect?: boolean;
 };
 export function disposition(rules: Rules, reason: Reason, strongAI = false) {
   if (reason === "指定账号") return "fold";
   if (rules.mode !== "fold") return "mark";
-  if (reason === "疑似 AI 回复" && !(rules.foldAI && strongAI)) return "mark";
+  if (reason === "疑似 AI 回复" || reason === "疑似 AI 套话") {
+    if (!rules.ai || !rules.foldAI) return "mark";
+    if (!rules.strictAI && !(reason === "疑似 AI 回复" && strongAI)) return "mark";
+  }
   return "fold";
 }
 export function compileRules(rules: Rules) {
@@ -205,7 +213,10 @@ export function compileRules(rules: Rules) {
     const signal = contentSignal(t.text, ctx.facts?.bio ?? "", rules.bait, rules.scams);
     if (signal) return signal;
     if (rules.accounts && ctx.facts && matchAccount(ctx.facts, rules.conditions)) return "账号条件";
-    if (rules.ai && ctx.reply && ctx.suspect) return "疑似 AI 回复";
+    if (rules.ai && ctx.reply) {
+      if (ctx.suspect) return "疑似 AI 回复";
+      if (rules.strictAI && templateEvidence(t.text, ctx.replyDelayMs)) return "疑似 AI 套话";
+    }
     if (
       rules.repeats &&
       (ctx.duplicate || (/(.{2,18})\1{4,}/u.test(body.slice(0, 1024)) && body.length >= 18))

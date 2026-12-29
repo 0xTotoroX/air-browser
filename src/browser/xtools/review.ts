@@ -1,4 +1,4 @@
-// [INPUT] 本页公开帖、用户关系、主动采样操作与临时回复页返回的统计
+// [INPUT] 本页公开帖、用户关系、单条回复依据、主动采样操作与临时回复页返回的统计
 // [OUTPUT] 按作者合并的资料、会话评分、主页与回复旁的账号分析入口
 // [ROLE] 控制取样生命周期；未开启过滤时只按需分析，不自动读写会话判断
 import { type Facts, matchAccount } from "./account";
@@ -24,7 +24,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     rated = new Map<string, { summary: Insight; at: number }>();
   const triggers = new Map<
     HTMLElement,
-    ReturnType<typeof trigger> & { handle: string; id: string; flag: string }
+    ReturnType<typeof trigger> & { handle: string; id: string; flag: string; basis?: string }
   >();
   const allowed = new Set(rules?.allowed),
     blocked = new Set(rules?.blocked);
@@ -38,7 +38,8 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     profileButton: ReturnType<typeof trigger> | undefined;
   let serial = 0,
     profileUser = "",
-    explanation = "";
+    explanation = "",
+    template = "";
   const causes: Record<string, string> = {
     关键词: "匹配个人关键词",
     正则表达式: "正文匹配高级规则",
@@ -74,6 +75,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
       facts: row,
       progress: status,
       analysis: details(handle, true),
+      template,
       enabled: !!rules,
       blocked: blocked.has(handle),
       protectedBy: protect(handle),
@@ -141,9 +143,10 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     port.postMessage({ user });
   }
   const panel = reportPanel(signal, lookup, edit, queue, stop, (user) => request(user, true));
-  function open(user: string, source?: HTMLElement, flag = "", collect = true) {
+  function open(user: string, source?: HTMLElement, flag = "", collect = true, basis?: string) {
     stop();
     explanation = causes[flag] ?? "";
+    template = basis ?? "";
     requested = user;
     const known = details(user, true);
     if (collect && (!known || known.verdict === "few"))
@@ -265,6 +268,8 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
       ) {
         const sample = replySample(row, previous, root);
         if (sample) {
+          row.reply = true;
+          row.replyDelayMs = sample.replyDelayMs;
           evidence.observe(handle, sample);
           authors.add(handle);
         }
@@ -301,7 +306,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     }
     panel.refresh();
   }
-  function decorate(row: ContextPost, flag: string) {
+  function decorate(row: ContextPost, flag: string, basis?: string) {
     const { post, t } = row;
     let existing = triggers.get(post);
     const handle = t.handle.toLowerCase();
@@ -315,7 +320,12 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
     const anchor = time.closest("a,button") ?? time;
     if (!post.contains(anchor) || anchor === post) return;
     if (!existing) {
-      existing = { ...trigger(handle, (b) => open(handle, b, existing?.flag)), flag, id: t.id, handle };
+      existing = {
+        ...trigger(handle, (b) => open(handle, b, existing?.flag, true, existing?.basis)),
+        flag,
+        id: t.id,
+        handle,
+      };
       triggers.set(post, existing);
     }
     if (!flag && checked.has(handle) && !protect(handle)) {
@@ -323,6 +333,7 @@ export function review(signal: AbortSignal, rules: Rules | undefined, queue: () 
       if (summary?.score !== undefined) flag = "AI 嫌疑 " + summary.score;
     }
     existing.flag = flag;
+    existing.basis = basis;
     existing.update(flag);
     if (existing.node.previousSibling !== anchor) anchor.after(existing.node);
   }

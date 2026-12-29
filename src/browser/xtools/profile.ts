@@ -1,5 +1,5 @@
 // [INPUT] X 公开资料页、用户名片、单条顶层推文和回复上下文
-// [OUTPUT] 仅属于目标作者的资料、关注信号及可归属的回复样本
+// [OUTPUT] 目标作者的资料、关注信号、回复范围和可归属的回复样本
 // [ROLE] 只读取当前文档。排除引用、转帖和推荐卡，缺失数据保留未知
 import type { Facts } from "./account";
 import type { Tweet } from "./model";
@@ -226,7 +226,22 @@ export function userCards() {
   return cards;
 }
 
-export type ContextPost = { post: HTMLElement; t: Tweet };
+export type ContextPost = { post: HTMLElement; t: Tweet; reply?: boolean; replyDelayMs?: number };
+const replyMarker = '[data-testid="replyingTo"],[id$="-replyingTo"],[data-slot="replying-to"]';
+function replyLabel(post: HTMLElement) {
+  return [...post.querySelectorAll(replyMarker)].find((el) => outsideQuote(el, post));
+}
+// 新版详情页把回复和后续推荐放在同一列表。串标识只说明是回复，不能用它推断父帖和耗时。
+export function isReply({ post, t, reply }: ContextPost, detail: boolean) {
+  if (/reposted|retweeted|转帖了|转发了|已转帖|已转发/i.test(t.context) || post.dataset.isReply === "false")
+    return false;
+  if (post.dataset.isReply === "true" || post.dataset.replyTo || post.dataset.parentId || replyLabel(post))
+    return true;
+  const key = post.closest<HTMLElement>("li[data-key]")?.dataset.key;
+  if (detail && key) return key.startsWith("conversationthread-");
+  // 旧版详情页的直接回复没有单独的标记。首页和搜索则只认明确的回复关系。
+  return detail || !!reply;
+}
 export function replySample(
   { post, t }: ContextPost,
   previous?: ContextPost,
@@ -235,9 +250,7 @@ export function replySample(
   if (!t.text.trim() || /reposted|retweeted|转帖了|转发了|已转帖|已转发/i.test(t.context)) return;
   const createdAt = postTime(t.id, t.postedAt);
   if (!createdAt) return;
-  const label = [
-    ...post.querySelectorAll('[data-testid="replyingTo"],[id$="-replyingTo"],[data-slot="replying-to"]'),
-  ].find((el) => outsideQuote(el, post));
+  const label = replyLabel(post);
   let target =
     handleOf(post.dataset.replyTo) ||
     handleOf(label?.querySelector("a")?.getAttribute("href")?.slice(1)) ||

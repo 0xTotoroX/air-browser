@@ -1,4 +1,4 @@
-// [INPUT] 本地规则、顶层推文、保护名单与账号分析
+// [INPUT] 本地规则、顶层推文、单条回复证据、保护名单与账号分析
 // [OUTPUT] 分别控制分析入口和三种过滤方式，先于回看处理可见性
 // [ROLE] 在记录浏览历史前决定推文是否可见，退出页面时清除全部临时标记
 import type { Tweet } from "./model";
@@ -6,10 +6,12 @@ import { cleanStatusLink, compileRules, disposition, scope, type Reason, type Ru
 
 import { recentTexts } from "./language";
 import { review } from "./review";
-import { profileOf, type ContextPost } from "./profile";
+import { isReply, profileOf, type ContextPost } from "./profile";
+import { templateEvidence } from "./radar";
 type Fold = {
   id: string;
   reason: Reason;
+  basis?: string;
   bar: HTMLElement;
   label: HTMLButtonElement;
   toggle: HTMLButtonElement;
@@ -86,10 +88,11 @@ export function folds(
     const detail = document.createElement("button");
     detail.type = "button";
     detail.textContent = reason === "指定账号" ? "取消屏蔽" : "查看原因";
+    if (reason !== "指定账号") detail.setAttribute("aria-label", "查看原因 · " + reason);
     detail.onclick = async (e) => {
       if (!e.isTrusted || signal.aborted || !bar.isConnected) return;
       if (reason !== "指定账号") {
-        info.open(user, detail, reason, false);
+        info.open(user, detail, reason, false, fold.basis);
         return;
       }
       if (!(await info.edit(user, false).catch(() => false))) detail.textContent = "取消失败，重试";
@@ -108,7 +111,7 @@ export function folds(
         queue();
       }
     };
-    const fold = { bar, id, reason, label, toggle };
+    const fold: Fold = { bar, id, reason, label, toggle };
     bars.set(post, fold);
     return fold;
   }
@@ -146,10 +149,13 @@ export function folds(
         }
       info.prepare(rows, section);
       if (section) {
+        const focalId =
+          section === "replies" ? location.pathname.split("/").filter(Boolean).at(-1) : undefined;
         for (const row of rows) {
           const { post, t } = row;
-          const focal = section === "replies" && location.pathname.split("/").filter(Boolean).at(-1) === t.id;
-          if (!rules || !rules[section] || !match || focal) {
+          const focal = focalId === t.id;
+          const reply = !!rules?.[section] && !focal && isReply(row, section === "replies");
+          if (!rules || !rules[section] || !match || focal || (section === "replies" && !reply)) {
             if (inspect) {
               controls.add(post);
               info.decorate(row, "");
@@ -158,19 +164,20 @@ export function folds(
           }
           const user = t.handle.toLowerCase(),
             facts = info.account(user);
-          const reply = section === "replies";
           const score = rules.ai ? info.details(user) : undefined;
           const reason = match(t, {
             facts,
             reply,
+            replyDelayMs: row.replyDelayMs,
             suspect: score?.verdict === "suspect_ai",
             duplicate: rules.repeats && rules.mode !== "manual" && seen(t.id, t.text, reply),
           });
+          const basis = reason === "疑似 AI 套话" ? templateEvidence(t.text, row.replyDelayMs) : undefined;
           const fold = reason && disposition(rules, reason, score?.strong) === "fold";
           if ((inspect || reason) && (!fold || opened.has(t.id) || all)) {
             controls.add(post);
             const label = reason === "疑似 AI 回复" ? "疑似 AI · " + score?.score : (reason ?? "");
-            info.decorate(row, fold ? "" : label);
+            info.decorate(row, fold ? "" : label, basis);
           }
           if (!reason) continue;
           if (fold) {
@@ -181,6 +188,7 @@ export function folds(
               f = undefined;
             }
             f ??= create(post, t.id, reason, user);
+            f.basis = basis;
             if (post.previousSibling !== f.bar) post.before(f.bar);
             repaint(post, f);
           }

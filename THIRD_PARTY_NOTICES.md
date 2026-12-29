@@ -22,7 +22,7 @@ Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展
 
 [FeedSieve v0.24.0](https://github.com/realchendahuang/feedsieve/tree/v0.24.0) · Copyright (c) 2026 FeedSieve contributors · [MIT 许可全文](LICENSES/FeedSieve-MIT.txt)，随扩展分发。
 
-- [本地行为分析](src/browser/xtools/radar.ts) 改编自 [passive-ai-radar.ts](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/packages/detector/src/passive-ai-radar.ts) 和同目录的 normalize.ts、detect.ts。内联文本与账号规范化，去掉云端分流。Air 独立处理页面取样、资料核对、保护名单和提示。
+- [本地行为分析](src/browser/xtools/radar.ts) 改编自 [passive-ai-radar.ts](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/packages/detector/src/passive-ai-radar.ts) 和同目录的 normalize.ts、detect.ts。内联文本与账号规范化，去掉云端分流。Air 复用其中的开场、句式和快速回复特征，另加单条回复的套话组合、代写提示和误判保护。Air 独立处理页面取样、资料核对、保护名单和提示。
 - [引流与虚假赠送短语](src/browser/xtools/phrases.ts) 仅取 [official.json](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/community/keyword-packs/official.json) 的两个分类和短语（版本 2026.11.08.1）。Air 在本机结合上下文判断。没有附带社区账号数据、在线订阅或第三方模型调用。
 - [回复采集器](src/browser/xtools/collector.ts) 改编自 [evidence.ts](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/apps/extension/src/lib/ai-check/evidence.ts)，保留短链处理、发布时间换算、去重、样本阈值和目标作者上限。[后台采样](src/browser/xtools/sampler.ts) 改编自 [ai-check-runner.ts](https://github.com/realchendahuang/feedsieve/blob/v0.24.0/apps/extension/src/lib/ai-check/ai-check-runner.ts)，保留分批观察、滚动与停滞退出。改为只读新旧页面中已加载的公开回复，使用独立临时页和本地评分，未接入接口拦截、投票、上报或云端检测。
 - 标记、可撤回折叠及个人关键词导入参考 FeedSieve 的交互与导出格式。

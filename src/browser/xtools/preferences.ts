@@ -1,5 +1,5 @@
 // [INPUT] 本地规则、关注名单、组合条件、演示资料和未保存草稿
-// [OUTPUT] 预览三种处理方式，合并导入并在锁内核对两份草稿的版本
+// [OUTPUT] 试算内容及账号规则，联动 AI 识别与折叠选项，合并导入并在锁内核对草稿
 // [ROLE] 只编辑个人配置，不自动切换过滤或读取其他扩展
 import { key, parseSite } from "../enhancements/config";
 import { conditionEditor, previewFacts } from "./condition-editor";
@@ -74,7 +74,16 @@ function visibility() {
   const mode = chosen();
   get("modeHint").textContent = modeDescriptions[mode];
   checks.get("remember")!.disabled = !checks.get("protect")!.checked;
-  checks.get("foldAI")!.closest("label")!.hidden = mode !== "fold" || !checks.get("ai")!.checked;
+  const ai = checks.get("ai")!.checked;
+  const strict = checks.get("strictAI")!;
+  strict.closest("label")!.hidden = !ai;
+  const fold = checks.get("foldAI")!;
+  const label = fold.closest("label")!;
+  label.hidden = mode !== "fold" || !ai;
+  const wording = strict.checked ? "自动折叠疑似 AI 回复和套话" : switches.foldAI;
+  label.querySelector("strong")!.textContent = wording;
+  fold.setAttribute("aria-label", wording);
+  get("strictHint").hidden = !ai || !strict.checked;
 }
 function load(rules: Rules) {
   modeInputs.get(rules.mode)!.checked = true;
@@ -118,7 +127,7 @@ async function start() {
         ? "places"
         : ["protect", "remember"].includes(k)
           ? "protect"
-          : ["accounts", "ai", "foldAI"].includes(k)
+          : ["accounts", "ai", "strictAI", "foldAI"].includes(k)
             ? "analysis"
             : "checks",
     ).append(label);

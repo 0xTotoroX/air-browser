@@ -1,5 +1,5 @@
 // [INPUT] 两种 X 页面、合成账号与公开回复、隔离的 Chromium 和实际 Air 浏览器构建
-// [OUTPUT] 核对分析证据、主次操作、三种处理方式、保护、撤销、跳转与关闭
+// [OUTPUT] 验证账号取样、单条套话与账号评分的区别、保护名单、交互、会话与停用清理
 // [ROLE] 浏览器不登录，网络只用合成页面，测试不触发原生关注或屏蔽
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -427,6 +427,94 @@ try {
   await apply();
   await page.bringToFront();
   await page.locator("#u1350").waitFor({ state: "hidden" });
+  // 单个陌生作者在一条会话下只出现一次，无法给账号打分。按新版 X 的结构区分回复与推荐。
+  const formula = "非常赞同！这不仅是一次技术上的提升，更是推动整个行业创新发展的关键一步。";
+  const line = (author, n, body, extra = "", key = "conversationthread-") =>
+    '<li data-index="' + n + '" data-key="' + key + id(n) + '">' + row(author, n, body, extra) + "</li>";
+  const isolated =
+    '<ul data-virtualized id="conversation">' +
+    line("solo", 2010, formula) +
+    line("solo", 2011, "下午碰一下？我用安卓试了也会闪退。") +
+    line("friend", 2012, formula) +
+    line("safe", 2013, formula) +
+    line("next", 2014, formula, "", "tweet-") +
+    line(
+      "quoted",
+      2015,
+      '你怎么看？<div data-slot="embedded-tweet-frame"><span id="c-text">' + formula + "</span></div>",
+    ) +
+    line("me", 2016, formula) +
+    "</ul>";
+  const beforeLoads = loads.length;
+  await page.evaluate((data) => {
+    document.querySelector("main").insertAdjacentHTML("afterbegin", data);
+    document
+      .querySelector("main")
+      .insertAdjacentHTML(
+        "beforebegin",
+        '<header><nav><a href="/me" data-testid="AppTabBar_Profile_Link">我</a></nav></header>',
+      );
+  }, isolated);
+  await page.locator("#u2010 [data-air-x-check]").waitFor();
+  for (let n = 2010; n <= 2016; n++) assert(await page.locator("#u" + n).isVisible(), "加强前误折叠 " + n);
+  await settings.bringToFront();
+  const strict = settings.getByLabel("加强识别 AI 回复", { exact: true });
+  assert.equal(await strict.isChecked(), false);
+  await strict.check();
+  const foldAI = settings.getByLabel("自动折叠疑似 AI 回复和套话", { exact: true });
+  assert(await foldAI.isChecked());
+  await settings.getByText("试算一条推文", { exact: true }).click();
+  await settings.locator("#body").fill(formula);
+  await settings.locator("#reply").check();
+  await settings.locator("#try").click();
+  assert.equal(await settings.locator("#result").innerText(), "将折叠 · 疑似 AI 套话");
+  await foldAI.uncheck();
+  await settings.locator("#try").click();
+  assert.equal(await settings.locator("#result").innerText(), "将标记 · 疑似 AI 套话");
+  await apply();
+  await page.bringToFront();
+  await until(() => find("button", /疑似 AI 套话.*@solo/), "仅标记单条模板回复");
+  assert(await page.locator("#u2010").isVisible());
+  await settings.bringToFront();
+  await foldAI.check();
+  await apply();
+  await settings.reload();
+  await strict.waitFor();
+  assert(await strict.isChecked());
+  assert(await foldAI.isChecked());
+  await settings.setViewportSize({ width: 380, height: 760 });
+  await settings.locator("#strictHint").scrollIntoViewIfNeeded();
+  assert(await settings.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await shot(settings, "strict-settings");
+  await settings.setViewportSize({ width: 1250, height: 850 });
+  await page.bringToFront();
+  const sample = page.locator("#u2010");
+  await sample.waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#conversation [data-air-x-hint]").count(), 1);
+  for (let n = 2011; n <= 2016; n++) assert(await page.locator("#u" + n).isVisible(), "误折叠 " + n);
+  await click("查看原因 · 疑似 AI 套话");
+  await panel.waitFor();
+  await until(() => find("StaticText", "这条回复疑似 AI 套话"), "当前单条回复的原因");
+  assert(await find("StaticText", /套用赞同开场.*概括套话/));
+  assert(!(await find("StaticText", /\d+ \/ 100/)));
+  await shot(page, "strict-evidence");
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "detached" });
+  assert.equal(loads.length, beforeLoads, "被动过滤和查看原因不打开账号页");
+  await click(/已折叠.*疑似 AI 套话.*查看/);
+  await sample.waitFor();
+  await click(/已展开.*疑似 AI 套话.*收起/);
+  await sample.waitFor({ state: "hidden" });
+  await sample.evaluate((e) => (e.closest("li").dataset.key = "tweet-888"));
+  await sample.waitFor();
+  await sample.evaluate((e) => (e.closest("li").dataset.key = "conversationthread-777"));
+  await sample.waitFor({ state: "hidden" });
+  await page.locator("#u2010-text").evaluate((n) => (n.textContent = "谢谢，明早我带电脑来。"));
+  await sample.waitFor();
+  await page.locator("#u2010-text").evaluate((n, str) => (n.textContent = str), formula);
+  await sample.waitFor({ state: "hidden" });
+  await page.locator("#conversation").evaluate((n) => n.remove());
+  console.log("通过 · 单条回复试算、跟随折叠开关、原帖和推荐保护、同作者正常回复、解释及虚拟列表复用");
   await settings.bringToFront();
   await settings.getByText("手动屏蔽", { exact: true }).click();
   await apply();
