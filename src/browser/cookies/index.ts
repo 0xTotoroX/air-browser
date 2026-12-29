@@ -1,11 +1,11 @@
 // [INPUT] 工具栏绑定的源文档、可选权限、当前网址的 Cookie 与真实操作
-// [OUTPUT] 搜索、按域和路径区分记录、行内编辑、导入导出和撤权
+// [OUTPUT] 当前网址与本站路径切换、实时刷新、编辑与转移、清空确认和撤权
 // [ROLE] 非网页资源。来源关闭或导航时清空当前视图，不向原网页发送记录
 import { button, el, icon, text } from "../ui/controls";
 import { binding, connect, type SiteCookies } from "./access";
-import { identity, type Entry } from "./model";
+import { identity, matchesPath, type Entry } from "./model";
 import { editor } from "./editor";
-import { exportView, importView } from "./transfer";
+import { clearView, exportView, importView } from "./transfer";
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const result = get("result"),
@@ -16,6 +16,8 @@ const search = get<HTMLInputElement>("search"),
   footer = document.querySelector("footer")!;
 const add = get<HTMLButtonElement>("add"),
   download = get<HTMLButtonElement>("export");
+const paths = get<HTMLInputElement>("paths"),
+  coverage = get("coverage");
 const refresh = button("刷新列表", "refresh"),
   close = button("关闭窗口", "close");
 get("nav").append(refresh, close);
@@ -47,9 +49,54 @@ function fail(e: unknown) {
   setMessage("status", "");
   setMessage("notice", message);
 }
+let detach: (() => void) | undefined;
+let pending = false,
+  updating = false,
+  generation = 0,
+  timer = 0;
+// 变更通知只触发本站回读，合并 Chrome 覆盖时连续的移除和新增。编辑、传输和确认期间不重绘。
+function queueRefresh() {
+  if (stopped || !pending || busy || editing || !transfer.hidden || updating || timer) return;
+  timer = window.setTimeout(async () => {
+    timer = 0;
+    if (stopped || busy || editing || !transfer.hidden || !pending || !site) return;
+    const version = generation;
+    pending = false;
+    updating = true;
+    try {
+      const fresh = await site.list(paths.checked);
+      if (stopped) return;
+      if (version !== generation || busy || editing || !transfer.hidden) {
+        pending = true;
+        return;
+      }
+      const top = result.scrollTop;
+      const focused = document.activeElement?.closest<HTMLElement>(".row")?.dataset.key;
+      entries = fresh;
+      paint(focused);
+      result.scrollTop = top;
+    } catch (e) {
+      fail(e);
+    } finally {
+      updating = false;
+      queueRefresh();
+    }
+  }, 140);
+}
+function changed() {
+  if (stopped) return;
+  pending = true;
+  if (editing || !transfer.hidden) {
+    if (!busy && get("notice").hidden) status("本站记录有变化，已保留当前操作，返回后刷新。");
+  } else queueRefresh();
+}
 function halt(message: string) {
   if (stopped) return;
   stopped = true;
+  window.clearTimeout(timer);
+  detach?.();
+  detach = undefined;
+  coverage.hidden = true;
   site?.close();
   editScope?.abort();
   gate.hidden = toolbar.hidden = transfer.hidden = footer.hidden = refresh.hidden = true;
@@ -68,6 +115,7 @@ function halt(message: string) {
 function run(action: () => Promise<void>) {
   if (busy || stopped) return;
   busy = true;
+  generation++;
   status();
   main.setAttribute("aria-busy", "true");
   void action()
@@ -75,12 +123,14 @@ function run(action: () => Promise<void>) {
     .finally(() => {
       busy = false;
       main.removeAttribute("aria-busy");
+      queueRefresh();
     });
 }
 function header() {
-  add.disabled = refresh.disabled = search.disabled = editing;
+  paths.disabled = add.disabled = refresh.disabled = search.disabled = editing;
   footer.hidden = editing || !transfer.hidden;
-  toolbar.hidden = !transfer.hidden;
+  get("count").hidden = !transfer.hidden;
+  coverage.hidden = toolbar.hidden = editing || !transfer.hidden;
   refresh.hidden = gate.hidden === false || !transfer.hidden;
 }
 function paint(focusId?: string) {
@@ -94,6 +144,7 @@ function paint(focusId?: string) {
   for (const e of view) {
     const row = button(e.name || "无名称");
     row.className = "row";
+    row.dataset.key = identity(e);
     row.setAttribute("aria-expanded", "false");
     const meta = [e.domain, e.path, e.locked ?? (e.expirationDate ? "持久" : "会话")].join(" · ");
     row.setAttribute("aria-label", (e.name || "无名称") + " · " + meta);
@@ -111,7 +162,8 @@ function paint(focusId?: string) {
   if (focus) focus.focus({ preventScroll: true });
 }
 async function load(message = "", focusId?: string) {
-  const rows = await site!.list();
+  const rows = await site!.list(paths.checked);
+  if (!stopped && !detach) detach = site!.watch(() => paths.checked, changed);
   if (stopped) return;
   editScope?.abort();
   entries = rows;
@@ -141,6 +193,7 @@ function cancel() {
   restore = undefined;
   status();
   target?.focus({ preventScroll: true });
+  queueRefresh();
 }
 function edit(cell: HTMLElement, anchor: HTMLElement, entry?: Entry) {
   if (!site || editing || busy || stopped) return;
@@ -160,28 +213,41 @@ function edit(cell: HTMLElement, anchor: HTMLElement, entry?: Entry) {
     async (next) => {
       await site!.edit(entry, next);
       if (stopped) return;
-      if (!entry) search.value = "";
+      if (!entry || (next && identity(next) !== identity(entry))) search.value = "";
+      if (next && !matchesPath(next.path, site!.scope.path)) paths.checked = true;
       await load(next ? "已保存。" : "已删除。", next ? identity(next) : undefined);
       if (!next) search.focus();
     },
     cancel,
     run,
   );
+  form.addEventListener("input", () => {
+    if (!busy) setMessage("notice", "");
+  });
   if (entry) cell.append(form);
   else cell.prepend(form);
   focus();
   form.scrollIntoView({ block: "nearest" });
 }
-function openTransfer(importing: boolean) {
+function openTransfer(kind: "import" | "export" | "clear") {
   if (!site || busy || stopped || editing) return;
-  restore = importing ? get("import") : download;
+  restore = get(kind);
   status();
   result.hidden = true;
   transfer.hidden = false;
   header();
   const actions = { box: transfer, site, cancel, done: (message: string) => load(message), run, status };
-  if (importing) importView(actions);
-  else exportView(actions, view);
+  if (kind === "import") importView(actions);
+  else
+    run(async () => {
+      try {
+        if (kind === "clear") await clearView(actions);
+        else await exportView(actions, view);
+      } catch (e) {
+        cancel();
+        throw e;
+      }
+    });
 }
 
 get("cancel").onclick = close.onclick = () => window.close();
@@ -193,8 +259,18 @@ search.oninput = () => {
   }
 };
 add.onclick = () => edit(result, add);
-get("import").onclick = () => openTransfer(true);
-download.onclick = () => openTransfer(false);
+get("import").onclick = () => openTransfer("import");
+get("clear").onclick = () => openTransfer("clear");
+download.onclick = () => openTransfer("export");
+paths.onchange = () =>
+  run(async () => {
+    try {
+      await load();
+    } catch (e) {
+      paths.checked = !paths.checked;
+      throw e;
+    }
+  });
 get("allow").onclick = () =>
   run(async () => {
     await site!.grant();

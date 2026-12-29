@@ -1,8 +1,20 @@
 // [INPUT] 工具栏触发的标签和顶层文档、用户授权、未提交的编辑或导入
-// [OUTPUT] 当前网址的非分区 Cookie、安全预览、修改与回读结果
+// [OUTPUT] 当前网址或本站路径的非分区记录、变更监听、迁移、清空和写后回读
 // [ROLE] 仅在独立的扩展页使用 cookies 接口。值不经消息传递、不进日志或持久存储
 import { ensureAccess } from "../core/grant";
-import { identity, mask, same, scopeOf, verifyChange, type Change, type Entry, type Scope } from "./model";
+import {
+  identity,
+  mask,
+  relevant,
+  ownDomain,
+  verifyBatch,
+  same,
+  scopeOf,
+  verifyChange,
+  type Change,
+  type Entry,
+  type Scope,
+} from "./model";
 
 const stale = "来源网页已关闭或切换，请回到网页重新打开 Air。";
 export type Binding = { tabId: number; documentId: string };
@@ -64,14 +76,30 @@ export class SiteCookies {
     this.storeId = id;
     return { url: this.scope.url, storeId: id };
   }
-  async list(): Promise<Entry[]> {
-    const filter = await this.current();
-    const rows = await chrome.cookies.getAll(filter).catch(() => {
-      throw Error("未能读取，请检查本站权限。");
-    });
+  // 只在管理窗打开且已授权时收听，通知不携带 Cookie 值。
+  watch(allPaths: () => boolean, changed: () => void) {
+    const receive = ({ cookie }: chrome.cookies.CookieChangeInfo) => {
+      if (!this.closed && this.storeId && relevant(cookie, this.storeId, this.scope, allPaths())) changed();
+    };
+    const events = chrome.cookies.onChanged;
+    events.addListener(receive);
+    return () => events.removeListener(receive);
+  }
+  async list(allPaths = false): Promise<Entry[]> {
+    const { url, storeId } = await this.current();
+    // domain 查询也会返回子域名。仅取完全匹配的主机，其余不进入视图、计数或操作清单。
+    const rows = await chrome.cookies
+      .getAll(allPaths ? { domain: this.scope.host, storeId } : { url, storeId })
+      .catch(() => {
+        throw Error("未能读取，请检查本站权限。");
+      });
     if (this.closed) throw Error(stale);
     return rows
-      .filter((row) => !row.partitionKey && row.storeId === filter.storeId)
+      .filter(
+        (row) =>
+          (!allPaths || ownDomain(row.domain, this.scope.host)) &&
+          relevant(row, storeId, this.scope, allPaths),
+      )
       .map((row) => mask(row, this.scope))
       .sort(
         (a, b) =>
@@ -79,12 +107,47 @@ export class SiteCookies {
       );
   }
   async selected(items: Entry[]) {
-    const fresh = await this.list();
-    for (const row of items) verifyChange(fresh, row, row, this.scope);
+    const fresh = await this.list(true);
+    for (const row of items) verifyChange(fresh, row, row, this.scope, true);
     return items;
   }
   async edit(before?: Entry, after?: Entry) {
-    return navigator.locks.request("air.cookies.write", () => this.write(before, after));
+    return navigator.locks.request("air.cookies.write", async () => {
+      if (!before || !after || identity(before) === identity(after)) return this.write(before, after);
+      verifyChange(await this.list(true), before, after, this.scope, true);
+      // 先建新项并核实。目标写入失败时保留原项，不先删后建。
+      await this.write(undefined, after);
+      try {
+        const now = await this.list(true);
+        verifyChange(now, after, after, this.scope, true);
+        if (now.some((e) => identity(e) === identity(before))) await this.write(before, undefined, after);
+      } catch {
+        // 仅当原项仍完好而且新项也未变化时才回退，避免删掉网站刚写入的内容。
+        try {
+          const now = await this.list(true);
+          verifyChange(now, before, before, this.scope, true);
+          await this.write(after, undefined, before);
+        } catch {
+          throw Error("目标已写入，原项移除或回退未确认，请刷新核对两条记录。");
+        }
+        throw Error("原项未移除，已撤回新项，请刷新后重试。");
+      }
+    });
+  }
+  async clear(preview: Entry[]) {
+    return navigator.locks.request("air.cookies.write", async () => {
+      verifyBatch(preview, await this.list(true), this.scope);
+      let count = 0;
+      for (const row of preview) {
+        try {
+          await this.write(row, undefined);
+          count++;
+        } catch {
+          throw Error("已确认删除 " + count + " / " + preview.length + " 条。已停止，请重新核对剩余记录。");
+        }
+      }
+      return count;
+    });
   }
   async import(plan: Change[]) {
     return navigator.locks.request("air.cookies.write", async () => {
@@ -103,9 +166,10 @@ export class SiteCookies {
       return count;
     });
   }
-  private async write(before?: Entry, after?: Entry) {
-    const list = await this.list();
-    verifyChange(list, before, after, this.scope);
+  private async write(before?: Entry, after?: Entry, keep?: Entry) {
+    const list = await this.list(true);
+    if (keep) verifyChange(list, keep, keep, this.scope, true);
+    verifyChange(list, before, after, this.scope, true);
     const record = (after ?? before)!;
     const { name, domain, hostOnly, path, secure, sameSite } = record;
     // remove 只按 URL 和名称定位。让指定域和路径的这一条过期，避免误删其他同名项。
@@ -127,7 +191,9 @@ export class SiteCookies {
     await chrome.cookies.set(request).catch(() => {
       throw Error("浏览器拒绝修改，请核对属性和网站权限。");
     });
-    const saved = (await this.list()).find((e) => identity(e) === identity(record));
+    const updated = await this.list(true);
+    if (keep) verifyChange(updated, keep, keep, this.scope, true);
+    const saved = updated.find((e) => identity(e) === identity(record));
     if (after ? !saved || !same(saved, after) : !!saved) throw Error("浏览器回读与预期不一致，请刷新核对。");
   }
 }

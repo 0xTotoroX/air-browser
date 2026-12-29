@@ -1,8 +1,9 @@
 // [INPUT] 网站权限、实际 WebRTC 控制状态和选择设置入口的标签
-// [OUTPUT] WebRTC、时区与原标签时间核对，独立撤销 Cookie 访问
+// [OUTPUT] WebRTC、时区与原标签时间核对、Cookie 导出偏好与独立撤权
 // [ROLE] 网络与隐私设置。只有点击启用或添加规则才请求权限
 // [PROTOCOL] 不因全站倍速权限主动改变任何时区，切换后不自动刷新工作页面
 import {button,el,text,toggle,type Icon,showError} from "../ui/controls";
+import {exportDefault,formatLabels,setExportDefault} from "../cookies/preferences";
 import {allSites} from "../core/settings";
 import {origin,choice} from "../privacy/rules";
 import {readZones,syncZones,zones} from "../privacy/timezone";
@@ -96,7 +97,10 @@ export async function network(active:string|undefined,row:Row,commit:Commit) {
          await chrome.permissions.contains({permissions:["cookies"]})) throw Error("未能撤销 Cookie 权限");
     },revoke);
     access.append(revoke);
-    panel.append(access);
+    const format=row("默认导出格式");
+    const select=picker("默认导出格式",formatLabels,await exportDefault(),value=>void commit(()=>setExportDefault(value),select));
+    format.append(select);
+    panel.append(access,format);
   }
 
   const title=row("网页时区","sites");

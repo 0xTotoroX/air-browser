@@ -1,5 +1,5 @@
 // [INPUT] 当前站点、用户选中的单条记录及保存、取消、删除回调
-// [OUTPUT] 掩码值、只读属性、会话与到期时间、单条删除确认
+// [OUTPUT] 名称、域名范围和路径编辑，掩码值、只读属性、到期时间与单条删除确认
 // [ROLE] 编辑只在内存中进行。取消、切换或退出不会自动提交
 import { el, button, text } from "../ui/controls";
 import { check, sameSites, type Entry, type Scope } from "./model";
@@ -84,8 +84,18 @@ export function editor(
   };
   session.onchange = updateTime;
   updateTime();
-  if (initial) name.readOnly = path.readOnly = true;
-  else form.append(text("h2", "新建 Cookie"));
+  if (!initial) form.append(text("h2", "新建 Cookie"));
+  const domains: [string, string][] = [[scope.host, scope.host + "（仅本站）"]];
+  if (!scope.host.startsWith("[") && !/^\d+(?:\.\d+){3}$/.test(scope.host) && scope.host.includes("."))
+    domains.push(["." + scope.host, "." + scope.host + "（含子域名）"]);
+  const domain = choices(domains);
+  domain.value = initial?.domain ?? scope.host;
+  const shared = text("p", "域名以点开头，子域名也能收到这条 Cookie。", "muted");
+  const showScope = () => {
+    shared.hidden = !domain.value.startsWith(".");
+  };
+  domain.onchange = showScope;
+  showScope();
   const actions = el("div", { className: "actions" });
   const save = el("button", { type: "submit", className: "primary", text: "保存" });
   const note = text("p", "", "confirm");
@@ -93,6 +103,8 @@ export function editor(
   form.append(
     field("名称", name),
     el("div", { className: "field" }, ["值", el("div", { className: "line-field" }, [value, reveal])]),
+    field("域名", domain),
+    shared,
     el("div", { className: "pair" }, [field("路径", path), field("SameSite", sameSite)]),
     el("div", { className: "options" }, [
       el("label", {}, [secure, "Secure"]),
@@ -140,14 +152,14 @@ export function editor(
         name: name.value,
         value: value.value,
         path: path.value,
-        domain: initial?.domain ?? scope.host,
-        hostOnly: initial?.hostOnly ?? true,
+        domain: domain.value,
+        hostOnly: !domain.value.startsWith("."),
         httpOnly: false,
         secure: secure.checked,
         expirationDate,
         sameSite: sameSite.value as Entry["sameSite"],
       };
-      check(next, scope);
+      check(next, scope, true);
       await finish(next);
     });
   };

@@ -31,7 +31,10 @@
       <p id="status" role="status" hidden></p>
       <section id="gate" hidden>
         <h2>允许管理本站 Cookie？</h2>
-        <p>授权后，Air 可访问已有网站权限范围内的 Cookie。本窗口只读取当前网址匹配的非分区记录。</p>
+        <p>
+          授权后，Air 可访问已有网站权限范围内的
+          Cookie。本窗口默认只显示当前网址的非分区记录，可切换到本站全部路径。
+        </p>
         <p>值默认隐藏。HttpOnly、疑似登录凭据和上级域名的记录仅显示属性。</p>
         <div class="actions">
           <button id="cancel">取消</button><button class="primary" id="allow">授权查看</button>
@@ -48,10 +51,11 @@
         />
         <button id="add" class="primary">新建</button>
       </div>
+      <label id="coverage" hidden><input id="paths" type="checkbox" />包含本站其他路径</label>
       <section id="result" aria-label="当前网址的 Cookie" hidden></section>
       <section id="transfer" hidden></section>
       <footer hidden>
-        <button id="import">导入</button><button id="export">导出</button
+        <button id="import">导入</button><button id="export">导出</button><button id="clear">清空本站</button
         ><button id="revoke" title="只撤销 Air 的 Cookie 权限，保留网站权限">撤销权限</button>
       </footer>
     </main>

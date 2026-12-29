@@ -381,3 +381,87 @@ input[type="file"] {
     padding-block: 8px;
   }
 }
+
+#coverage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#coverage,
+#paths {
+  cursor: pointer;
+}
+#clear {
+  color: var(--danger);
+}
+.destructive {
+  color: white;
+  background: var(--danger);
+  background: light-dark(#a2322b, #a73c34);
+}
+.destructive:enabled:hover {
+  background: #8c2923;
+}
+.format-default {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.format-default .field {
+  flex: 1;
+}
+.format-default button {
+  margin-bottom: 12px;
+}
+footer {
+  flex-wrap: wrap;
+}
+.plan small {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#transfer:has(.clear-list) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.clear-list {
+  overflow: auto;
+  min-height: 54px;
+  margin-top: 10px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+.clear-list .plan {
+  display: grid;
+  gap: 2px;
+}
+#transfer .clear-list + .actions {
+  position: static;
+  flex: none;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+.editor .actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding: 6px 0;
+}
+@media (max-height: 470px) {
+  .clear-list {
+    min-height: auto;
+    overflow: visible;
+  }
+}
+@media (max-width: 420px) {
+  footer button {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+}

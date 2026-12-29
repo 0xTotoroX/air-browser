@@ -1,5 +1,5 @@
 // [INPUT] 打包后的 Air、临时 Chromium 配置与 .test 合成站点
-// [OUTPUT] 工具栏入口、可选权限、同名项、导入导出、来源变更与错误恢复
+// [OUTPUT] 验证可选权限、实时刷新、身份迁移、批量清空、默认导出、撤权与冲突
 // [ROLE] 使用离线假数据验证真实 cookies 接口，不接触日常网站或个人 Cookie
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -111,9 +111,36 @@ try {
       return answer.result;
     }, tabId);
     assert(center?.[0] > 0 && center?.[1] > 0);
-    const pending = ctx.waitForEvent("page");
-    await web.mouse.click(...center);
-    const editor = await pending;
+    // 同时核对源面板、浏览器实际创建的窗口和页面，避免把其他窗口当作编辑器。
+    await snap(web, "toolbar");
+    const [editor, opened] = await Promise.all([
+      ctx.waitForEvent("page", { timeout: 20000 }),
+      (async () => {
+        await web.mouse.click(...center);
+        const end = Date.now() + 18000;
+        do {
+          const result = await sw.evaluate(async (tabId) => {
+            const [check] = await chrome.scripting.executeScript({
+              target: { tabId },
+              func: () => {
+                const host = document.querySelector("[data-air-panel]");
+                if (!host) return "closed";
+                const root = chrome.dom.openOrClosedShadowRoot(host);
+                if (root.querySelector("[role=alert]:not([hidden])")) return "failed";
+                return root.querySelector('[aria-label="管理本站 Cookie"]')?.disabled ? "pending" : "idle";
+              },
+            });
+            const boxes = await chrome.windows.getAll({ windowTypes: ["popup"] });
+            return { state: check.result, boxes: boxes.length };
+          }, tabId);
+          if (result.state === "failed") throw Error("测试站点没有打开编辑器");
+          if (result.state === "closed" && result.boxes) return result.boxes;
+          await web.waitForTimeout(120);
+        } while (Date.now() < end);
+        throw Error("来源面板与独立窗口状态不符");
+      })(),
+    ]);
+    assert.equal(opened, 1);
     await editor.waitForURL(base + "cookies.html#*");
     assert(!editor.url().includes("test-only") && !editor.url().includes("notes.example"));
     await editor.setViewportSize({ width: 480, height: 636 });
@@ -182,6 +209,68 @@ try {
   const names = await list.allInnerTexts();
   assert(names.some((n) => n.includes("shared") && n.includes("上级域名")));
   assert(names.every((n) => !n.includes("forest") && !n.includes("elsewhere") && !n.includes("different")));
+
+  // 网站增删和变更自动显示，输入草稿不被外部变化覆盖。
+  await p.locator("#search").fill("auto");
+  await ctx.addCookies([make("auto-view", "first")]);
+  await row("auto-view", "/").waitFor();
+  await ctx.addCookies([make("auto-view", "second")]);
+  await p.waitForTimeout(360);
+  assert.equal(await p.locator("#search").inputValue(), "auto");
+  await row("auto-view", "/").click();
+  assert.equal(await get("值").inputValue(), "second");
+  await get("值").fill("my draft");
+  await ctx.addCookies([make("auto-view", "third")]);
+  await p.getByText(/已保留当前操作/).waitFor();
+  assert.equal(await get("值").inputValue(), "my draft");
+  await click("保存");
+  await ready();
+  assert.match(await p.locator("#notice").innerText(), /更新/);
+  assert.equal(await value("auto-view"), "third");
+  await click("取消");
+  await ctx.clearCookies({ name: "auto-view" });
+  await row("auto-view", "/").waitFor({ state: "detached" });
+  await p.locator("#search").fill("");
+  console.log("通过 · 实时增删改、保留筛选和输入草稿、提交前拒绝过时值");
+
+  await row("theme", "/team").click();
+  await get("路径").fill("/");
+  await click("保存");
+  await ready();
+  assert.match(await p.locator("#notice").innerText(), /已存在/);
+  assert.equal(await value("theme", "/team"), "iris");
+  assert.equal(await value("theme"), "forest");
+  await get("名称").fill("palette");
+  await get("路径").fill("/archive");
+  await get("域名").selectOption(".notes.example.test");
+  await p.setViewportSize({ width: 480, height: 720 });
+  await snap(p, "move");
+  await click("保存");
+  await status();
+  assert(
+    (await read()).some(
+      (e) =>
+        e.name === "palette" &&
+        e.domain === ".notes.example.test" &&
+        e.path === "/archive" &&
+        e.value === "iris",
+    ),
+  );
+  assert.equal(await value("theme", "/team"), undefined);
+  assert(await get("包含本站其他路径").isChecked());
+  await row("palette", "/archive").click();
+  await get("名称").fill("theme");
+  await get("路径").fill("/team");
+  await get("域名").selectOption("notes.example.test");
+  await click("保存");
+  await status();
+  assert.equal(await value("palette", "/archive"), undefined);
+  assert.equal(await value("theme", "/team"), "iris");
+  await get("包含本站其他路径").uncheck();
+  await status();
+  await p.setViewportSize({ width: 480, height: 636 });
+  console.log("通过 · 更名、域范围、路径迁移及目标冲突");
+
   await p.locator(".row").filter({ hasText: "sessionid" }).click();
   assert.equal(await p.locator(".editor input").count(), 0);
   await click("收起");
@@ -279,6 +368,18 @@ try {
   );
   assert(await get("保存文件").isDisabled());
   await p.locator(".pick").filter({ hasText: "region" }).click();
+  assert.equal(await get("导出格式").inputValue(), "");
+  await get("导出格式").selectOption("json");
+  await click("设为默认");
+  await status();
+  assert.equal(
+    await p.evaluate(
+      async () =>
+        (await chrome.storage.local.get("air.cookies.exportFormat.v1"))["air.cookies.exportFormat.v1"],
+    ),
+    "json",
+  );
+  await snap(p, "default");
   const download = p.waitForEvent("download");
   await click("保存文件");
   const file = await download;
@@ -354,6 +455,43 @@ try {
   await web.goto(target);
   const another = await open();
   await another.locator(".row").first().waitFor();
+  await another.locator("#export").click();
+  assert.equal(await another.getByLabel("导出格式", { exact: true }).inputValue(), "json");
+  await another.getByRole("button", { name: "恢复每次询问", exact: true }).click();
+  await another.locator("main:not([aria-busy])").waitFor();
+  await another.keyboard.press("Escape");
+
+  // 先取消，再故意制造冲突，最后在临时配置中确认。清空不受搜索筛选影响。
+  await another.setViewportSize({ width: 350, height: 630 });
+  await another.locator("#search").fill("language");
+  const clear = async () => {
+    await another.getByRole("button", { name: "清空本站", exact: true }).click();
+    await another.locator(".destructive").waitFor();
+  };
+  const numberBefore = (await read()).length;
+  await clear();
+  assert((await another.locator("#transfer").innerText()).includes("/admin"));
+  assert(!(await another.locator("#transfer").innerText()).includes("sessionid"));
+  await another.getByRole("button", { name: "取消", exact: true }).click();
+  assert.equal((await read()).length, numberBefore);
+  await clear();
+  await ctx.addCookies([make("late", "new")]);
+  await another.locator(".destructive").click();
+  await another.locator("#notice").waitFor();
+  assert.equal((await read()).length, numberBefore + 1);
+  await another.keyboard.press("Escape");
+  await clear();
+  await snap(another, "clear");
+  assert(await another.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await another.locator(".destructive").click();
+  await another.getByText(/已清空本站/).waitFor();
+  assert.equal(await value("theme"), undefined);
+  assert.equal(await value("elsewhere", "/admin"), undefined);
+  assert.equal(await value("late"), undefined);
+  assert.equal(await value("sessionid"), "test-locked");
+  assert.equal(await value("shared"), "test-parent");
+  assert.equal(await value("different"), "other-host");
+  console.log("通过 · 清空所有路径、确认前重验、保留只读和外域、窄屏无裁切");
   await another.getByRole("button", { name: "撤销权限", exact: true }).click();
   await another.locator("#notice").waitFor();
   assert.equal(await granted(), false);
@@ -370,6 +508,14 @@ try {
   await reopened.locator(".row").first().waitFor();
   const privacy = await ctx.newPage();
   await privacy.goto(base + "options.html#privacy");
+  const preferred = privacy.getByLabel("默认导出格式", { exact: true });
+  assert.equal(await preferred.inputValue(), "ask");
+  await preferred.selectOption("netscape");
+  await privacy.waitForFunction(
+    async () =>
+      (await chrome.storage.local.get("air.cookies.exportFormat.v1"))["air.cookies.exportFormat.v1"] ===
+      "netscape",
+  );
   await privacy.getByRole("button", { name: "撤销 Cookie 权限", exact: true }).click();
   await reopened.locator("#notice").waitFor();
   assert(!(await granted()));

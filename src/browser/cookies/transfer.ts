@@ -1,10 +1,11 @@
 // [INPUT] 当前主机的可见条目、用户主动选取的文件或粘贴文本
-// [OUTPUT] 本地导入预览与确认，导出前逐条勾选、复核并生成文件
+// [OUTPUT] 导入预览、默认导出格式、勾选导出和本站清空确认
 // [ROLE] 编辑器窗口内的短暂操作，不自动读剪贴板，不把明文写入扩展存储
 import { el, button, text } from "../ui/controls";
 import { field, choices } from "./editor";
 import { decode, encode, maxBytes, type Format } from "./formats";
-import { proposal, type Entry } from "./model";
+import { canClear, proposal, type Entry } from "./model";
+import { exportDefault, formatLabels, setExportDefault } from "./preferences";
 import type { SiteCookies } from "./access";
 type Actions = {
   site: SiteCookies;
@@ -94,22 +95,45 @@ export function importView({ site, box, cancel, done, run, status }: Actions) {
     });
   compose();
 }
-export function exportView({ site, box, cancel, run, status }: Actions, visible: Entry[]) {
+export async function exportView({ site, box, cancel, run, status }: Actions, visible: Entry[]) {
+  let preferred = await exportDefault();
+  if (box.hidden) return;
   const entries = visible.filter((e) => !e.locked),
     selected = new Set<Entry>();
   const format = choices([
-    ["json", "JSON"],
-    ["netscape", "Netscape"],
-    ["header", "Cookie 请求头"],
+    ["", "请选择格式"],
+    ...(Object.entries(formatLabels).filter(([key]) => key !== "ask") as [string, string][]),
   ]);
+  format.value = preferred === "ask" ? "" : preferred;
+  const remember = action("设为默认");
+  remember.className = "compact";
   const hint = text("p", "", "muted");
-  hint.hidden = true;
-  format.onchange = () => {
-    hint.hidden = format.value === "json";
+  function reflect() {
+    hint.hidden = !format.value || format.value === "json";
     hint.textContent =
       format.value === "header"
         ? "请求头只含名称和值，不保留域、路径或到期时间。"
         : "Netscape 格式不保留 SameSite 设置。";
+    remember.disabled = !format.value;
+    remember.textContent = preferred === format.value ? "恢复每次询问" : "设为默认";
+    remember.setAttribute("aria-label", remember.textContent);
+    update();
+  }
+  remember.onclick = () =>
+    run(async () => {
+      const next = preferred === format.value ? "ask" : format.value;
+      await setExportDefault(next);
+      preferred = await exportDefault();
+      reflect();
+      status(
+        preferred === "ask"
+          ? "下次导出时重新选择格式。"
+          : "默认导出格式已设为 " + formatLabels[preferred] + "。",
+      );
+    });
+  format.onchange = () => {
+    status("");
+    reflect();
   };
   const all = el("input", { type: "checkbox" });
   const toggle = el("label", { className: "pick" }, [all, "全选可导出的记录"]);
@@ -119,7 +143,7 @@ export function exportView({ site, box, cancel, run, status }: Actions, visible:
   save.className = "primary";
   exit.onclick = cancel;
   function update() {
-    save.disabled = copy.disabled = !selected.size;
+    save.disabled = copy.disabled = !selected.size || !format.value;
     all.checked = selected.size === entries.length && !!entries.length;
     all.indeterminate = !!selected.size && !all.checked;
     save.textContent = "保存文件" + (selected.size ? " · " + selected.size : "");
@@ -150,6 +174,7 @@ export function exportView({ site, box, cancel, run, status }: Actions, visible:
     update();
   };
   const submit = async (download: boolean) => {
+    if (!format.value) throw Error("请选择导出格式。");
     const selectedFormat = format.value as Format;
     const fresh = await site.selected(entries.filter((e) => selected.has(e)));
     const body = encode(fresh, selectedFormat);
@@ -176,13 +201,53 @@ export function exportView({ site, box, cancel, run, status }: Actions, visible:
   box.replaceChildren(
     text("h2", "导出 Cookie"),
     text("p", "导出内容为明文，可能含私人信息。仅勾选需要的记录，不要分享文件或剪贴板内容。", "muted"),
-    field("导出格式", format),
+    el("div", { className: "format-default" }, [field("导出格式", format), remember]),
     hint,
     toggle,
     ...items,
     footer(exit, copy, save),
   );
-  update();
+  reflect();
   box.scrollTop = 0;
   format.focus();
+}
+
+export async function clearView({ site, box, cancel, run, done }: Actions) {
+  const list = await site.list(true);
+  if (box.hidden) return;
+  const candidates = list.filter((item) => canClear(item, site.scope));
+  const keep = list.length - candidates.length;
+  const exit = action("取消");
+  exit.onclick = cancel;
+  const apply = action("确认清空 " + candidates.length + " 条");
+  apply.disabled = !candidates.length;
+  apply.className = "destructive";
+  apply.onclick = () =>
+    run(async () => {
+      const n = await site.clear(candidates);
+      await done("已清空本站 " + n + " 条普通 Cookie。");
+    });
+  box.replaceChildren(
+    text("h2", "清空本站 Cookie？"),
+    text(
+      "p",
+      "将删除本站所有路径下的 " +
+        candidates.length +
+        " 条普通记录，保留 " +
+        keep +
+        " 条只读记录。搜索不会缩小范围。",
+      "muted",
+    ),
+    ...(candidates.length ? [text("p", "可能重置网站偏好或登录状态，删除后无法撤销。", "confirm")] : []),
+    el(
+      "div",
+      { className: "clear-list", attrs: { role: "region", "aria-label": "待清空的记录", tabindex: "0" } },
+      candidates.map((e) =>
+        el("div", { className: "plan" }, [text("span", e.name), text("small", e.domain + " · " + e.path)]),
+      ),
+    ),
+    footer(exit, apply),
+  );
+  box.scrollTop = 0;
+  exit.focus({ preventScroll: true });
 }

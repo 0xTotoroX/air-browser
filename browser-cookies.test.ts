@@ -1,7 +1,8 @@
 // [INPUT] 合成 Cookie、站点地址、导入文件及扩展打包清单
-// [OUTPUT] 验证授权、格式转换、保密、同名路径和冲突处理
+// [OUTPUT] 验证授权、格式偏好、实时变更范围、改名冲突和批量预览时效
 // [ROLE] 纯本机测试，不读取浏览器用户数据
 import { expect, test } from "bun:test";
+import { preference } from "./src/browser/cookies/preferences";
 import { binding } from "./src/browser/cookies/access";
 import { browserManifest, browserFiles } from "./browser-package.mjs";
 import {
@@ -11,6 +12,9 @@ import {
   scopeOf,
   proposal,
   verifyChange,
+  verifyBatch,
+  relevant,
+  matchesPath,
   type Entry,
 } from "./src/browser/cookies/model";
 import { decode, encode } from "./src/browser/cookies/formats";
@@ -180,4 +184,54 @@ test("绑定当前标签和文档编号，拒绝未定位的来源", () => {
   expect(binding("#tab=17&doc=" + doc)).toEqual({ tabId: 17, documentId: doc });
   for (const s of ["", "#tab=0&doc=" + doc, "#tab=2&doc=invalid", "#tab=1&host=other.test"])
     expect(() => binding(s)).toThrow();
+});
+
+test("更名、域范围和其他路径先检查冲突与保护项，导入仍受当前网址限制", () => {
+  const changed = { ...pref, name: "contrast", domain: "." + scope.host, hostOnly: false, path: "/account" };
+  verifyChange([pref, other], pref, changed, scope, true);
+  expect(() => verifyChange([pref, other, changed], pref, changed, scope, true)).toThrow();
+  expect(() => check(changed, scope)).toThrow();
+  for (const x of [
+    { ...changed, path: "/../" },
+    { ...changed, domain: ".example.test" },
+    { ...changed, name: "session" },
+    { ...changed, hostOnly: true },
+  ]) {
+    expect(() => verifyChange([pref], pref, x, scope, true)).toThrow();
+  }
+  for (const path of ["/", "/team", "/team/", "/team/page"]) expect(matchesPath(path, scope.path)).toBeTrue();
+  expect(matchesPath("/tea", scope.path)).toBeFalse();
+});
+test("实时变更只匹配当前存储区与路径，无关站点、子域名和分区不触发刷新", () => {
+  const live = { ...pref, session: true, storeId: "0" };
+  expect(relevant(live, "0", scope, false)).toBeTrue();
+  expect(relevant({ ...live, path: "/admin" }, "0", scope, false)).toBeFalse();
+  expect(relevant({ ...live, path: "/admin" }, "0", scope, true)).toBeTrue();
+  expect(relevant({ ...live, hostOnly: false, domain: ".example.test" }, "0", scope, false)).toBeTrue();
+  expect(relevant(live, "0", scopeOf("http://notes.example.test"), true)).toBeFalse();
+  for (const delta of [
+    { storeId: "1" },
+    { domain: "other.example.test" },
+    { domain: "a.notes.example.test" },
+    { domain: ".ample.test", hostOnly: false },
+    { partitionKey: { topLevelSite: "https://example.test" } },
+  ]) {
+    expect(relevant({ ...live, ...delta }, "0", scope, true)).toBeFalse();
+  }
+});
+test("批量确认后新增、减少、更改、重复或混入保护记录都会中止", () => {
+  const session = mask({ ...pref, httpOnly: true, name: "localonly" }, scope);
+  const pathOnly = { ...pref, path: "/admin" };
+  const expected = [pref, pathOnly];
+  verifyBatch(expected, [session, pathOnly, pref], scope);
+  expect(() => verifyBatch([], [], scope)).toThrow();
+  expect(() => verifyBatch([pref, pref], expected, scope)).toThrow();
+  expect(() => verifyBatch([pref, session], [pref, session], scope)).toThrow();
+  expect(() => verifyBatch([pref], expected, scope)).toThrow();
+  expect(() => verifyBatch(expected, [pathOnly], scope)).toThrow();
+  expect(() => verifyBatch(expected, [{ ...pref, value: "changed" }, pathOnly], scope)).toThrow();
+});
+test("导出偏好只能保存格式枚举，旧数据回到每次询问", () => {
+  for (const k of ["json", "header", "netscape", "ask"]) expect(preference(k)).toBe(k);
+  for (const k of [undefined, "__proto__", "test", 0, {}, null]) expect(preference(k)).toBe("ask");
 });
