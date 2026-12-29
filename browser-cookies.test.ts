@@ -135,6 +135,7 @@ test("导入先检查完整文件，再预览新增、覆盖和不变；不接�
       { domain: "notexample.test" },
       { partitionKey: {} },
       { session: "no" },
+      { expirationDate: "2038-01-01" },
       { name: "sid" },
       { httpOnly: true },
       { sameSite: "invalid" },

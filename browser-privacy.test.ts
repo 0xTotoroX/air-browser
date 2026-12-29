@@ -75,6 +75,17 @@ test("登记失败回退，撤销单站权限只取消受影响时区",()=>fixtu
   expect(ctx.db[zoneKey].rules).toEqual({[a]:"*",[c]:""});
   expect(ctx.registry.some((s:any)=>s.id==="air-speed")).toBe(true);
 }));
+test("读取旧 WebRTC 配置不会采纳非布尔开关、数组或继承属性",()=>fixture(async ctx=>{
+  for(const selected of [["default"],"toString",null,{name:"default"}]) {
+    ctx.db[rtcKey]={enabled:"true",selected};
+    const state=await rtcState();
+    expect(state.enabled).toBe(false);
+    expect(state.selected).toBe("disable_non_proxied_udp");
+  }
+  ctx.db[rtcKey]={enabled:false,selected:"default_public_interface_only"};
+  expect((await rtcState()).selected).toBe("default_public_interface_only");
+  expect(ctx.writes).toBe(0);
+}));
 test("隐私权限被拒、控制权冲突、设置被覆盖时都不能标为已生效",()=>fixture(async ctx=>{
   ctx.granted=false;
   await expect(setRTC(true,"default")).rejects.toThrow();

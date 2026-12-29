@@ -101,7 +101,7 @@ export function registerView<K extends View>(id: K, mount: Mount<K>) {
       subscribe(id, scope, value => {
         if (!valid(value)) return close();
         latest = value;
-        refresh?.(value);
+        if (typeof refresh === "function") refresh(value);
       });
       const loaded = await read(id);
       if (scope.signal.aborted) return;

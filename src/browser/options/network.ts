@@ -10,7 +10,7 @@ import {readZones,syncZones,zones} from "../privacy/timezone";
 import {policies,rtcState,saveInactivePolicy,setRTC,type Policy} from "../privacy/webrtc";
 
 type Row = (title:string,glyph?:Icon)=>HTMLDivElement;
-type Commit = (write:()=>Promise<unknown>,control?:HTMLInputElement|HTMLButtonElement)=>Promise<void>;
+type Commit = (write:()=>Promise<unknown>,control?:HTMLInputElement|HTMLButtonElement|HTMLSelectElement)=>Promise<void>;
 const hints:Record<string,string> = {
   "America/Los_Angeles":"洛杉矶", "America/New_York":"纽约", "America/Chicago":"芝加哥",
   "Europe/Istanbul":"伊斯坦布尔", "Asia/Tokyo":"东京", "Asia/Shanghai":"上海",

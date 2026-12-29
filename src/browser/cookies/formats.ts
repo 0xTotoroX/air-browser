@@ -22,9 +22,10 @@ function parseRow(value: unknown, scope: Scope): Entry | undefined {
   const host = raw.replace(/^\./, "");
   if (host !== scope.host || (hostOnly && raw.startsWith(".")))
     throw Error("文件含其他主机或域范围不一致的记录。");
-  const expirationDate = v.expirationDate ?? undefined;
+  if (v.expirationDate != null && typeof v.expirationDate !== "number") throw Error("到期时间无效。");
+  const expirationDate = typeof v.expirationDate === "number" ? v.expirationDate : undefined;
   if (
-    (expirationDate !== undefined && (typeof expirationDate !== "number" || v.session === true)) ||
+    (expirationDate !== undefined && v.session === true) ||
     (expirationDate === undefined && v.session === false)
   )
     throw Error("会话状态和到期时间不一致。");

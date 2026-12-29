@@ -44,6 +44,20 @@ async function snapshot() {
 
 // 组编号只在本次浏览器会话内有效。持久化站点和组名的摘要，不存网址、标题或标签列表。
 type Checked = {priorName?:string; priorSite?:string|boolean; closed:number};
+// 只有由 Air 登记的键才能用于二次查找或清理。损坏的快照不得指向其他设置。
+function isRegistration(value:unknown, namespace:string): value is string {
+  return typeof value==="string" && value.startsWith(namespace) && /^[a-f0-9]{64}$/.test(value.slice(namespace.length));
+}
+export function groupRegistration(saved:Record<string,unknown>,site:string,name:string,revision:number):Checked|undefined {
+  const priorName = saved[site], priorSite = saved[name];
+  if (priorName!==undefined && !isRegistration(priorName,namePrefix)) return;
+  if (priorSite!==undefined && priorSite!==true && !isRegistration(priorSite,sitePrefix)) return;
+  return {
+    priorName: typeof priorName==="string" ? priorName : undefined,
+    priorSite: priorSite===true || typeof priorSite==="string" ? priorSite : undefined,
+    closed:revision,
+  };
+}
 let closed = 0;
 async function apply(plan:Candidate, checked?:Checked) {
   const fresh = (await snapshot()).find(p=>p.windowId===plan.windowId && p.site===plan.site);
@@ -52,7 +66,9 @@ async function apply(plan:Candidate, checked?:Checked) {
   const site = sitePrefix+await token(plan.site);
   const name = namePrefix+await token(plan.title);
   const saved = await chrome.storage.local.get([site,name]);
-  const oldName = saved[site];
+  const current = groupRegistration(saved,site,name,closed);
+  if (!current) return;
+  const oldName = current.priorName;
   if (saved[name] && saved[name]!==site && saved[name]!==true) return;
   if (checked && (closed!==checked.closed || oldName!==checked.priorName || saved[name]!==checked.priorSite)) return;
   if (plan.target==null && !checked && (verifierEnabled() || oldName || saved[name])) return;
@@ -116,11 +132,16 @@ async function run() {
   const start = closed;
   const keys = await Promise.all(pending.map(async p=>({host:await token(p.site),title:await token(p.title)})));
   const saved = keys.length ? await chrome.storage.local.get(keys.flatMap(k=>[sitePrefix+k.host,namePrefix+k.title])) : {};
-  const proofs = keys.map(k=>({priorName:saved[sitePrefix+k.host],priorSite:saved[namePrefix+k.title],closed:start}));
+  const proofs:Checked[] = [];
+  for (const k of keys) {
+    const prior = groupRegistration(saved,sitePrefix+k.host,namePrefix+k.title,start);
+    if (!prior) return false;
+    proofs.push(prior);
+  }
   const checks = keys.map(({host,title},i)=>{
     const names = new Set([host,title]);
     const prior = proofs[i].priorName;
-    if (prior) names.add(typeof prior==="string" && prior.startsWith(namePrefix) ? prior.slice(namePrefix.length) : "");
+    if (prior) names.add(prior.slice(namePrefix.length));
     return [...names];
   });
   const batch = JSON.stringify([checks,pending.map(p=>p.tabs.map(t=>t.id)),start]);

@@ -4,6 +4,7 @@
 // [PROTOCOL] 禁止在日常浏览器中执行测试
 import { expect, test } from "bun:test";
 import { browserManifest } from "./browser-package.mjs";
+import { groupRegistration } from "./src/browser/tabs/grouping";
 import { candidates } from "./src/browser/tabs/site-groups";
 import { healthKey, savedGroups, verifierEnabled } from "./src/browser/tabs/saved-groups";
 import { duplicateSets, samePage, sections, type Page } from "./src/browser/tabs/model";
@@ -17,6 +18,18 @@ const page = (id:number,patch:Partial<Page>={}):Page=>({
 const tab = (id:number,patch:Partial<chrome.tabs.Tab>={})=>({
   ...page(id),active:false,incognito:false,audible:false,autoDiscardable:true,status:"complete",...patch,
 } as chrome.tabs.Tab);
+
+test("保护旧分组记录，拒绝拿其他存储键作为组名或站点",()=>{
+  const site="air.group.site."+"1".repeat(64);
+  const name="air.group.name."+"a".repeat(64);
+  const proof=(data:Record<string,unknown>)=>groupRegistration(data,site,name,12);
+  expect(proof({[site]:name,[name]:site})).toEqual({priorName:name,priorSite:site,closed:12});
+  expect(proof({[name]:true})?.priorSite).toBe(true);
+  expect(proof({})?.closed).toBe(12);
+  for(const corrupt of ["air.summary.v1",site,name.slice(0,-1),17,{},false])
+    expect(proof({[site]:corrupt})).toBeUndefined();
+  expect(proof({[name]:name})).toBeUndefined();
+});
 
 test("标签页管理使用可选权限，不增加浏览历史、书签或管理其他扩展的权限",()=>{
   expect(access.permissions).toEqual(["tabs","tabGroups","alarms"]);

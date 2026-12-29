@@ -10,17 +10,20 @@ export const policies = {
 };
 export type Policy = keyof typeof policies;
 export const rtcKey = "air.webrtc.v1";
-const permission = {permissions:["privacy"]};
+const permission:chrome.permissions.Permissions = {permissions:["privacy"]};
 const api = ()=>chrome.privacy?.network?.webRTCIPHandlingPolicy;
 const own = "controlled_by_this_extension";
 
 export async function rtcState() {
-  const saved = (await chrome.storage.local.get(rtcKey))[rtcKey];
-  const selected:Policy = Object.hasOwn(policies,saved?.selected) ? saved.selected : "disable_non_proxied_udp";
+  const raw = (await chrome.storage.local.get(rtcKey))[rtcKey];
+  const saved = raw && typeof raw==="object" ? raw : {};
+  const value = "selected" in saved ? saved.selected : undefined;
+  const selected = typeof value==="string" && Object.hasOwn(policies,value)
+    ? value as Policy : "disable_non_proxied_udp";
   const available = await chrome.permissions.contains(permission);
   const actual = available ? await api()?.get({}) : undefined;
   const managed = actual?.levelOfControl===own;
-  const enabled = managed || saved?.enabled===true;
+  const enabled = managed || ("enabled" in saved && saved.enabled===true);
   const conflict = actual?.levelOfControl==="not_controllable" ? "由浏览器策略控制" :
     actual?.levelOfControl==="controlled_by_other_extensions" ? "由其他扩展控制" :
     available && !actual ? "此浏览器不支持 WebRTC 设置" :

@@ -102,7 +102,7 @@ async function handle(request:PanelRequest, sender:chrome.runtime.MessageSender,
         throw Error("无效的倍速");
       }
       const rate = await runCommand(tabId,state,"speed",action,{selectedDocument});
-      return {rate:rate ?? undefined};
+      return typeof rate === "number" ? {rate} : {};
     }
     await runCommand(tabId,state,"pip","toggle",{selectedDocument});
     return {};
