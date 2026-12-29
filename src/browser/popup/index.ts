@@ -1,5 +1,5 @@
 // [INPUT] 用户主动触发的工具栏动作、当前文档、独立工具设置和播放器回读
-// [OUTPUT] 网页工具、本站小煤球显示及可选的 LoreLab 动作，仅受理真实交互
+// [OUTPUT] 网页工具、独立 Cookie 入口、本站小煤球与 LoreLab 动作，仅受理真实交互
 // [ROLE] 普通网页按需注入，Air 自己的页面只在收到本标签的激活消息时显示
 // [PROTOCOL] 关闭后解除所有监听。面板外的点击交还网页，旧面板的结果不能更新新面板
 import { features, names, pageColors, themes, storageKey, parse, read, readAll, type FeatureID, type Settings } from "../core/settings";
@@ -38,6 +38,16 @@ function mount(scope:AbortController) {
   const manage = button("选择工具","edit");
   const options = button("打开设置","settings");
   const nav = el("nav",{attrs:{"aria-label":"工具设置"}},[manage,options]);
+  if (!ownPage&&!chrome.extension.inIncognitoContext&&/^https?:$/.test(location.protocol)) {
+    const cookies=button("管理本站 Cookie","cookies");
+    cookies.onclick=async event=>{
+      if(!event.isTrusted||signal.aborted||cookies.disabled)return;
+      cookies.disabled=true;
+      try{await send({kind:"cookies"});close();}
+      catch(error){cookies.disabled=false;showError(error)}
+    };
+    nav.prepend(cookies);
+  }
   const tools = el("main",{id:"tools"});
   const notice = el("p",{attrs:{role:"alert"}});
   const finish = button("完成选择",undefined,"完成");

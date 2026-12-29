@@ -21,7 +21,7 @@ const tab = (id:number,patch:Partial<chrome.tabs.Tab>={})=>({
 test("标签页管理使用可选权限，不增加浏览历史、书签或管理其他扩展的权限",()=>{
   expect(access.permissions).toEqual(["tabs","tabGroups","alarms"]);
   expect(browserManifest.permissions).toEqual(["favicon","activeTab","scripting","storage"]);
-  expect(browserManifest.optional_permissions).toEqual([...access.permissions,"privacy"]);
+  expect(browserManifest.optional_permissions).toEqual([...access.permissions,"privacy","cookies"]);
 });
 
 test("仅同域、同时、同一来源或相同网址都不足以归成一个任务",()=>{

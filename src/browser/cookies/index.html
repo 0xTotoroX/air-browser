@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Cookie · Air</title>
+    <link rel="icon" href="icons/soot.png" />
+    <link rel="stylesheet" href="tools.css" />
+    <link rel="stylesheet" href="cookies.css" />
+    <script defer src="cookies.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="bar">
+          <span class="wordmark">Air</span><span id="tool">Cookie</span>
+          <div id="nav"></div>
+        </div>
+        <div class="site">
+          <h1 id="host">正在核对来源网页…</h1>
+          <span id="count"></span>
+        </div>
+      </header>
+      <p id="notice" role="alert" hidden></p>
+      <p id="status" role="status" hidden></p>
+      <section id="gate" hidden>
+        <h2>允许管理本站 Cookie？</h2>
+        <p>授权后，Air 可访问已有网站权限范围内的 Cookie。本窗口只读取当前网址匹配的非分区记录。</p>
+        <p>值默认隐藏。HttpOnly、疑似登录凭据和上级域名的记录仅显示属性。</p>
+        <div class="actions">
+          <button id="cancel">取消</button><button class="primary" id="allow">授权查看</button>
+        </div>
+      </section>
+      <div id="toolbar" hidden>
+        <input
+          id="search"
+          type="search"
+          aria-label="搜索名称、域名或路径"
+          placeholder="搜索名称、域名或路径"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="add" class="primary">新建</button>
+      </div>
+      <section id="result" aria-label="当前网址的 Cookie" hidden></section>
+      <section id="transfer" hidden></section>
+      <footer hidden>
+        <button id="import">导入</button><button id="export">导出</button
+        ><button id="revoke" title="只撤销 Air 的 Cookie 权限，保留网站权限">撤销权限</button>
+      </footer>
+    </main>
+  </body>
+</html>

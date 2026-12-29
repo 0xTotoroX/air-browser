@@ -1,5 +1,5 @@
 // [INPUT] 网站权限、实际 WebRTC 控制状态和选择设置入口的标签
-// [OUTPUT] 两个独立开关、可搜索时区、按网站应用或排除、从原标签回读时间
+// [OUTPUT] WebRTC、时区与原标签时间核对，独立撤销 Cookie 访问
 // [ROLE] 网络与隐私设置。只有点击启用或添加规则才请求权限
 // [PROTOCOL] 不因全站倍速权限主动改变任何时区，切换后不自动刷新工作页面
 import {button,el,text,toggle,type Icon,showError} from "../ui/controls";
@@ -86,6 +86,18 @@ export async function network(active:string|undefined,row:Row,commit:Commit) {
   } else if (rtc.managed) {
     note.textContent="已生效。"+note.textContent;
   } else note.textContent+=" 开启时需授予隐私设置权限。";
+
+  if (await chrome.permissions.contains({permissions:["cookies"]})) {
+    const access=row("Cookie 管理","cookies");
+    const revoke=button("撤销 Cookie 权限",undefined,"撤销权限");
+    revoke.className="compact";
+    revoke.onclick=()=>void commit(async()=>{
+      if(!await chrome.permissions.remove({permissions:["cookies"]})||
+         await chrome.permissions.contains({permissions:["cookies"]})) throw Error("未能撤销 Cookie 权限");
+    },revoke);
+    access.append(revoke);
+    panel.append(access);
+  }
 
   const title=row("网页时区","sites");
   title.classList.add("zone-heading");
