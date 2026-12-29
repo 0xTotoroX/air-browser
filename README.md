@@ -4,6 +4,21 @@
 
 [设计规范](DESIGN.md) · [项目地图](AGENTS.md) · [开源许可与致谢](THIRD_PARTY_NOTICES.md) · [Air Obsidian](https://github.com/0xTotoroX/air-obsidian)
 
+## 安装与升级
+
+从 [GitHub Releases](https://github.com/0xTotoroX/air-browser/releases) 下载与用途匹配的 ZIP，只加载一个版本。两个包都不申请调试权限，网页功能均需按项开启。
+
+| 安装包 | 在「加载已解压的扩展程序」中选择 | 包含内容 |
+| --- | --- | --- |
+| `Air-Browser-1.1.0.zip` | 解压后含 `manifest.json` 的目录 | 新标签页、网页工具、标签页管理、网站增强、X 回看和过滤、Cookie 与网络设置 |
+| `Air-Browser-LoreLab-1.1.0.zip` | 解压后的 `extension/` | 标准版全部功能与可选的 [LoreLab 侧栏](#lorelab)。另附 `native/` 本机连接源码，加载扩展不会运行它 |
+
+**从 1.0.0 升级，请先备份原扩展目录。** 旧版可能从 `bookmarks.json` 直接读取收藏。关闭正在编辑的 Air 页面，在同一浏览器配置中，把新版扩展目录里的文件复制到原目录，保留旧的 `bookmarks.json` 和 `group-order.json`（如有）。在 `chrome://extensions/` 重新加载原来的 Air，核对分组、顺序和网址。不要先卸载。已有单独的扩展密钥、本机分组核对或 OpenCLI 专用配置时，使用下方源码安装器的 `--upgrade` 保留配置。
+
+首次安装时，将文件解压到长期保留的目录。在 Chrome、ego lite 的 `chrome://extensions/` 开启开发者模式，点击「加载已解压的扩展程序」。新建标签页可看到 Air 收藏。在普通网页上点工具栏的 Air 打开网页工具。首次使用某项功能时可在设置中授权。浏览器管理页面受限。
+
+`SHA256SUMS.txt` 列出两个 ZIP 的 SHA-256 摘要。macOS 可在下载目录运行 `shasum -a 256 文件名.zip`，对照相应的一行。GitHub 自动提供的源码归档需要先构建。
+
 ## 从源码构建
 
 使用 Node.js 24 或更新版本、Bun 1.4 和 Git，在仓库根目录执行以下命令。
@@ -166,13 +181,25 @@ node ./install.mjs browser "$AIR_DIR" --upgrade --ego-profile 'Profile 1'
 
 Air 负责提供入口和启动权限。网页正文、选区、字幕、提示词、Gemini 对话和本地总结交给 [LoreLab 浏览器组件](https://github.com/0xTotoroX/lorelab/tree/main/extension)。点击「智能总结」时在当前页打开侧栏，再次点击可继续查看已有进度和结果。「询问 Gemini」只打开对话，主动选择「引用当前页」时优先保留网页选区。YouTube 和 B 站列表的封面入口保留原列表，B 站按链接选择分 P。
 
-1. 在可信的 LoreLab 仓库的 `extension/` 目录执行 `npm ci`、`npm run build:air`。组件保存在 `.output/air`，带有接口版本、内容校验值和许可。
+1. 已加载 LoreLab 版可直接跳到第 3 步。给标准版添加组件时，可用本次 LoreLab 版 ZIP 内的 `extension/lorelab/`。如有支持 `build:air` 的 LoreLab 源码，也可在其 `extension/` 目录执行 `npm ci`、`npm run typecheck`、`npm run build:air`，选用带内容校验值和许可的 `.output/air/`。
 2. 在本仓库构建后运行 `node install.mjs browser <扩展目录> --lorelab <组件目录>`。升级已有安装加 `--upgrade` 并沿用原目录。普通升级保留既有组件，组件升级需要再次传入 `--lorelab`。校验值用于核对内容一致性，不证明分发者身份。独立构建不下载浏览器代码。
 3. 重新加载 Air 后，在「Air 设置 → LoreLab」开启功能。侧栏以独立标签来源绑定，Gemini 的嵌入规则仅对 Air 发起的目标子框架生效。关闭后移除相关脚本和规则，不改变其他工具的开关。
-4. 如需本地总结和 B 站字幕，按 [LoreLab 登记说明](https://github.com/0xTotoroX/lorelab/tree/main/extension#作为-air-的子功能)给本机安装器加 `--air`，使用 Air 自己的扩展 ID。打开「本机 LoreLab 连接」后可检查连接。检查不发送正文，也不代表账号已登录。
+4. 如需本地总结和 B 站字幕，按[本机连接](#本机连接)登记 Air 自己的扩展 ID。打开「本机 LoreLab 连接」后可检查连接。检查不发送正文，也不代表账号已登录。
 5. 小煤球默认优先使用「智能总结」和「询问 Gemini」。网页内可按 Alt + Shift + Y（Mac 为 ⌥ ⇧ Y）总结，输入框中不触发。视频封面按钮可单独关闭。使用前先处理旧侧栏草稿和任务，同一配置建议只启用一个 LoreLab 入口。
 
 主动总结会向所选模型发送对应网页正文、视频网址或已授权的字幕。本地总结通过本机 Codex 调用模型服务。向 Gemini 提供 B 站字幕需要另行确认，旧插件授权不会自动迁移。
+
+#### 本机连接
+
+仅使用 Gemini 对话和普通网页引用时无需安装本机程序。需要 B 站字幕或本地总结时，准备 Python 3.10+ 和支持 `content prepare-summary` 的 [LoreLab CLI](https://github.com/0xTotoroX/lorelab)。下例适用于 macOS 的 Chrome 和已核对的 ego lite。将附带的 `native/` 保存在固定位置，从解压目录运行，替换命令里的扩展 ID。登记会写入当前用户的原生消息目录，限定来源为这个 ID。
+
+```sh
+python3 native/install.py --air \
+  --browser-data-dir "$HOME/Library/Application Support/Google/Chrome" \
+  --extension-id YOUR_AIR_EXTENSION_ID
+```
+
+在 Air 设置里开启「本机 LoreLab 连接」后点「检查连接」。仅获取字幕无需 Codex。使用本地总结需安装并登录 Codex CLI，变更命令位置后重新登记。B 站多分 P 还需支持 `--source-id` 的 LoreLab 和支持分 P 的 OpenCLI。登记后请勿移动脚本，浏览器不会代为安装上述命令行程序。
 
 #### OpenCLI 浏览器连接
 
@@ -217,7 +244,13 @@ Air 只在本机记一个倍速，所有已授权的网站共用。通过 Air �
 
 「快捷键」中点击倍速键位后直接按键，Esc 取消。默认数字小键盘 8 加速、2 减速、5 恢复原速。Volair 在浏览器前台长按遥控器上、下键可以沿用这组键位。启用倍速快捷键前，请确认其他扩展没有同时处理同一按键。仅操作弹窗按钮无需启用自动快捷键。焦点在输入区域时不接管。跨域嵌入的播放器需要顶层网站和播放器网站都允许自动快捷键。阅读、大纲、画中画和图片预览可直接用快捷键切换。阅读、大纲和画中画在 Mac 上建议用 Control + Shift 加 R、O、P，在 Windows 上建议用 Alt + Shift 加相同字母。图片预览和配色的快捷键在浏览器中单独分配。配色快捷键在原网页依次切换原始、深色和浅色，在阅读模式中切换深色和浅色。缺少键位或有冲突时，在「设置 → 快捷键 → 在浏览器中设置」中调整。
 
+### 本地打包
+
+`python3 scripts/release.py <新的输出目录>` 从源码构建，调用安装器生成独立的标准版和校验文件，不读取个人安装目录。另加 `--lorelab <可信的离线组件> --connector <可信的连接器源码目录>` 时同时生成 LoreLab 版。连接器输入仅采用 `host.py`、`install.py`、`public_captions.py` 和它们的 `LICENSE`。发布包不含用户配置、CLI 程序、专用分组核对程序或 OpenCLI 调试权限。
+
 ### 隔离验收
+
+- `node tests/browser/release.chromium.mjs <发布目录> <Air-Browser-1.0.0.zip>` 在隔离配置中验证 ZIP、默认权限、全新安装及旧版升级。旧版取自 [Volair v1.2.0](https://github.com/0xTotoroX/volair/releases/tag/v1.2.0)，测试先比对摘要。
 
 - 设置下文的 Playwright 和 Chromium 路径后，运行 `node tests/browser/soot.chromium.mjs <LoreLab 组件目录>`。macOS 上可将 `AIR_LORELAB_INSTALLER` 指向 LoreLab 的 `extension/native/install.py`，在隔离的 HOME 内验证原生通信。只使用合成网页、字幕及模型替身。默认单元测试不依赖另一个仓库。
 

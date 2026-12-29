@@ -2,7 +2,7 @@
 
 在 Chrome、ego lite 等 Chromium 浏览器中管理收藏与标签页，按需开启阅读、视频、图片、网页配色、隐私和网站增强工具。
 
-先读[使用与安装](README.md)。界面变更查[设计系统](DESIGN.md)与[验收范围](DESIGN.md#按影响范围验收)。本项目独立构建、测试和发布，不引用相邻仓库中的源文件。以 browser-package.mjs 管理浏览器入口、资源和安装文件清单。保留用户扩展身份、收藏和排序。网页工具之间禁止直接导入业务实现，只有入口负责装配。
+先读[使用与安装](README.md)。本机维护记录可用 `git config --local --get project.docsPath` 定位，未配置时直接使用仓库文档。界面变更查[设计系统](DESIGN.md)与[验收范围](DESIGN.md#按影响范围验收)。本项目独立构建、测试和发布，不引用相邻仓库中的源文件。以 browser-package.mjs 管理浏览器入口、资源和安装文件清单。保留用户扩展身份、收藏和排序。网页工具之间禁止直接导入业务实现，只有入口负责装配。
 
 ## 合并已有插件
 
@@ -20,6 +20,7 @@
 | --- | --- |
 | [构建](build.mjs) · [安装](install.mjs) | 构建浏览器扩展，安装前检查目标并备份将被覆盖的文件 |
 | [设计手册](design/AGENTS.md) · [生成脚本](scripts/AGENTS.md) | `node scripts/design.mjs` 用隔离数据生成[设计样例](DESIGN.md#离线设计手册)，不进入扩展安装清单 |
+| [发布打包](scripts/release.py) · [升级验证](tests/browser/release.chromium.mjs) | 从空目录装配，分开标准版和带离线组件的版本。只生成本机 ZIP 和校验文件，不读个人浏览器配置 |
 | [自动检查](.github/workflows/ci.yml) | 构建并运行本仓库测试，不发布或安装 |
 | `src/utils.ts` | DOM 操作与排序工具 |
 | [浏览器清单](browser-package.mjs) | 独立入口、可选权限、安装文件与旧文件清理清单 |

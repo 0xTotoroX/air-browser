@@ -6,7 +6,7 @@ Air Browser 从 [Volair](https://github.com/0xTotoroX/volair) 的浏览器扩展
 
 小煤球图标、原版悬浮交互、吸附算法及动效来自 Totoro 的 [LoreLab 浏览器扩展](https://github.com/0xTotoroX/lorelab/tree/main/extension)，经权利人授权按 [MIT](LICENSES/LoreLab-Air-MIT.txt) 用于 Air。Air 增加通用动作分派、独立开关和可选的主次入口。素材位于 [assets/icons](assets/icons)，交互实现见 [mascot](src/browser/mascot/AGENTS.md)。
 
-接入 LoreLab 时，离线组件随附 `lorelab/NOTICE.txt`，包含相应版权和 Markdown 渲染依赖许可。本机消息主机和命令行由 LoreLab 仓库单独维护，沿用各自许可。
+接入 LoreLab 时，离线组件随附 `lorelab/NOTICE.txt`，包含相应版权和 Markdown 渲染依赖许可。本机消息主机和命令行由 LoreLab 仓库单独维护。LoreLab 版的独立 `native/` 目录附带本机登记脚本、主机与公开字幕入口的源码和原 GPL-3.0 许可。命令行程序不随包分发。
 
 ## OpenCLI 浏览器连接
 

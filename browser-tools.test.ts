@@ -62,7 +62,8 @@ test("图标和快捷键共用按需注入的圆角面板，支持独立配色�
   expect(browserManifest.web_accessible_resources).toEqual([{
     resources:["rewind-drawer.html"],matches:["https://x.com/*","https://twitter.com/*","https://mobile.twitter.com/*"]
   }]);
-  expect(browserFiles).toContain("LICENSES/Rewind-for-X-MIT.txt");
+  for (const license of ["Air-MIT", "FeedSieve-MIT", "LoreLab-Air-MIT", "Rewind-for-X-MIT",
+    "minimal-twitter", "youtube-row-fixer"]) expect(browserFiles).toContain("LICENSES/"+license+".txt");
   expect(speedKeys).toEqual({increase:"Numpad8",decrease:"Numpad2",reset:"Numpad5"});
 });
 

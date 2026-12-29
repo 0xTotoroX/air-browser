@@ -31,6 +31,9 @@ export const browserScripts = {
   ...(featureIDs.includes("image-preview") ? { "hover.js": "browser/entries/hover.ts" } : {}),
 };
 export const browserStatic = {
+  "../LICENSE":"LICENSES/Air-MIT.txt",
+  "../LICENSES/minimal-twitter.txt":"LICENSES/minimal-twitter.txt",
+  "../LICENSES/youtube-row-fixer.txt":"LICENSES/youtube-row-fixer.txt",
   "../LICENSES/Rewind-for-X-MIT.txt":"LICENSES/Rewind-for-X-MIT.txt",
   "browser/xtools/rewind-cards.css": "rewind-cards.css",
   "browser/xtools/rewind-drawer.css": "rewind-drawer.css",
@@ -60,8 +63,7 @@ export const retiredFiles = [...modules.map(id => id + ".js"), "keys.js", "hover
 const shortcuts = {_execute_action: ["打开 Air","A"], reader: ["切换阅读模式","R"], outline: ["切换网页大纲","O"],
   color: ["切换网页或阅读配色",""], pip: ["切换画中画","P"], "image-preview": ["切换图片预览",""]};
 export const browserManifest = {
-  manifest_version: 3, name: "Air", version: "1.0.0",
-  version_name: "1.1.0 开发版",
+  manifest_version: 3, name: "Air", version: "1.1.0",
   description: "在新标签页查找打开的网页、整理任务和收藏，按需开启阅读、大纲、网页配色、视频及图片工具。",
   icons,
   chrome_url_overrides: { newtab: "newtab.html" },
